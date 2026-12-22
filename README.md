@@ -2,19 +2,19 @@
 
 Order food by asking for it, from Twiggy's own web chat or from any AI assistant that supports the Model Context Protocol (MCP).
 
-> **Status, 22 December 2026: planning only.** Nothing is built yet. This repository holds the product definition, and code follows from here.
+> **Status:** the app runs with a basic MCP server, a streaming endpoint and a React page. Ordering isn't built yet.
 
-## What is planned
+## What it does
 
 - **Commerce API:** restaurants, menus, carts, orders and an order-status simulator, seeded with 120 restaurants and 3,000 dishes across six cities.
 - **MCP server:** a remote server at `/mcp` with per-user sign-in, so an outside assistant can search, build a cart and order.
 - **Genie:** a web chat that uses the same MCP tools, with a visible tool trace and a live cart.
 
-Allergen, diet, budget and confirmation rules will be enforced in server code, not in a prompt. They then apply whichever assistant is connected.
+Allergen, diet, budget and confirmation rules belong in server code, not in a prompt, so they apply whichever assistant is connected.
 
 The details are in the [product definition](docs/PRODUCT.md).
 
-## Planned stack
+## Stack
 
 | Part | Choice |
 | --- | --- |
@@ -23,24 +23,56 @@ The details are in the [product definition](docs/PRODUCT.md).
 | Database | Postgres on Neon |
 | Hosting | Vercel |
 
+## Run it on your computer
+
+You need [uv](https://docs.astral.sh/uv/), which also installs the right Python version, and [Node.js](https://nodejs.org/) 22.12 or later.
+
+Build the web page once, then start the app from the repository root:
+
+```
+cd web
+npm ci
+npm run build
+cd ..
+uv run uvicorn backend.main:app --port 8000
+```
+
+Open http://localhost:8000 and select **Run the checks**.
+
+To call the MCP server from a real client, leave the app running and use the MCP Inspector in another terminal:
+
+```
+npx @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http --method tools/call --tool-name hosting_check
+```
+
+Run the tests with `uv run pytest`.
+
+## Deploy
+
+Import the repository at [vercel.com/new](https://vercel.com/new) and deploy it without changing any settings. The build steps are in `pyproject.toml`. No environment variables are needed.
+
 ## Feature status
 
 | Feature | Status |
 | --- | --- |
+| App skeleton: `/mcp`, streaming and React page | Built |
 | Sign-up, login and profile | Planned |
 | Search, menus, carts and orders | Planned |
 | Order lifecycle simulator | Planned |
-| MCP server and test token endpoint | Planned |
+| Ordering tools on the MCP server, and test token endpoint | Planned |
 | Genie chat, tool trace and live cart | Planned |
 | Safety rules in code | Planned |
 | Eval script and results | Planned |
 | Live order tracking and "your usual" | Planned |
 | Hinglish, suggestions, voice and group orders | Planned |
 
-Setup steps, test logins and eval results will be added as each part works.
+Test logins and eval results will be added as each part works.
 
 ## AI usage log
 
-| Date | Tool | Used for |
+| Area | My part | Where Claude helped |
 | --- | --- | --- |
-| 22 Dec 2026 | Claude (Anthropic) | Analysing the dataset, comparing stacks, and drafting the product definition and this README. The author made the product and stack decisions. |
+| Product | Set the scope and feature priorities, and settled the budget rules | Analysed the dataset and drafted the product definition |
+| Stack | Chose Python, React, Neon and Vercel | Compared the options |
+| Code | Manage the repository and commits | Wrote and tested the app skeleton |
+| Docs | Set what they should cover | Drafted the README |

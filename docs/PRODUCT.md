@@ -2,7 +2,7 @@
 
 Twiggy Genie lets a person order food by asking for it, either in Twiggy's own web chat or in an AI assistant they already use. Twiggy's server enforces the safety rules, so they hold whichever assistant is asking.
 
-This describes the intended product as of 22 December 2026. Nothing here is built yet.
+This describes the intended product. The README lists what is built so far.
 
 ## What a user can do
 

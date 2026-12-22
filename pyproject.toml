@@ -1,0 +1,26 @@
+[project]
+name = "twiggy-genie"
+version = "0.1.0"
+description = "Order food by asking for it, over MCP or in Twiggy's own chat"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.168.4,<0.169",
+    "mcp>=2.4.0,<3",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29",
+    "pytest>=9.2",
+    "uvicorn>=0.58",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.vercel]
+entrypoint = "backend.main:app"
+
+[tool.vercel.scripts]
+build = "cd web && npm ci --include=dev && npm run build"

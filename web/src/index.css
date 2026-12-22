@@ -1,0 +1,58 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+}
+
+h1,
+h2,
+p {
+  margin: 0 0 0.5rem;
+}
+
+h2 {
+  font-size: 1rem;
+}
+
+button {
+  min-height: 2.75rem;
+  margin: 1rem 0;
+  padding: 0 1.25rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  padding: 1rem 0;
+  border-top: 1px solid light-dark(#ddd, #444);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.passed {
+  color: light-dark(#17693a, #6fd597);
+}
+
+.failed {
+  color: light-dark(#b3261e, #ff9c94);
+}
+
+.detail {
+  color: light-dark(#555, #b5b5b5);
+}
