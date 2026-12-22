@@ -4,22 +4,22 @@ export async function checkMcp(): Promise<string> {
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json, text/event-stream",
-      // Not a real token, just checking the header gets through.
-      Authorization: "Bearer hosting-check",
     },
     body: JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
       method: "tools/call",
-      params: { name: "hosting_check", arguments: {} },
+      params: {
+        name: "search_restaurants",
+        arguments: { city: "Bengaluru", query: "masala dosa" },
+      },
     }),
   });
   if (!response.ok) throw new Error(`/mcp answered with status ${response.status}`);
 
-  const result = (await response.json()).result?.structuredContent;
-  if (!result) throw new Error("/mcp answered without a tool result");
-  if (!result.bearer_token_received) throw new Error("The bearer token did not reach /mcp");
-  return `${result.message} Python ${result.python_version}, bearer token received.`;
+  const results = (await response.json()).result?.structuredContent;
+  if (!results) throw new Error("/mcp answered without a tool result");
+  return `Found ${results.restaurant_count} restaurants serving masala dosa in Bengaluru.`;
 }
 
 // Fails if the reply lands in one go, since that means it was buffered on the way.

@@ -2,7 +2,7 @@
 
 Order food by asking for it, from Twiggy's own web chat or from any AI assistant that supports the Model Context Protocol (MCP).
 
-> **Status:** the app runs with a basic MCP server, a streaming endpoint and a React page. Ordering isn't built yet.
+> **Status:** search and menus work over MCP and the web API. Accounts, carts and ordering aren't built yet.
 
 ## What it does
 
@@ -37,12 +37,12 @@ cd ..
 uv run uvicorn backend.main:app --port 8000
 ```
 
-Open http://localhost:8000 and select **Run the checks**.
+Open http://localhost:8000 and select **Run the checks**. The API reference is at http://localhost:8000/docs.
 
 To call the MCP server from a real client, leave the app running and use the MCP Inspector in another terminal:
 
 ```
-npx @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http --method tools/call --tool-name hosting_check
+npx @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http --method tools/call --tool-name search_restaurants --tool-arg city=Bengaluru --tool-arg "query=masala dosa"
 ```
 
 Run the tests with `uv run pytest`.
@@ -51,17 +51,28 @@ Run the tests with `uv run pytest`.
 
 Import the repository at [vercel.com/new](https://vercel.com/new) and deploy it without changing any settings. The build steps are in `pyproject.toml`. No environment variables are needed.
 
+## How search works
+
+- **Delivery time** is the dish's preparation time plus travel at 25 km/h, in a straight line from the restaurant. Until accounts exist, travel is measured to the middle of the city's restaurants.
+- **Filters** apply to each dish, except the rating filter, which is for the restaurant.
+- **Closed restaurants** are left out.
+- **Nothing in budget or in time?** Search returns up to three of the closest dishes separately, so they can be offered but not added without a yes. Diet and allergens are never relaxed.
+- **Restaurant descriptions** are dropped when the data loads, because some contain instructions aimed at AI assistants.
+
+The data in `data/` is the dataset supplied with the brief, unchanged. It never changes while the app runs, so it ships with the code instead of living in the database.
+
 ## Feature status
 
 | Feature | Status |
 | --- | --- |
 | App skeleton: `/mcp`, streaming and React page | Built |
+| Search and menus, with delivery times | Built |
+| Diet, allergen and budget rules | Written and tested; search uses them, carts will next |
 | Sign-up, login and profile | Planned |
-| Search, menus, carts and orders | Planned |
+| Carts and orders | Planned |
 | Order lifecycle simulator | Planned |
 | Ordering tools on the MCP server, and test token endpoint | Planned |
 | Genie chat, tool trace and live cart | Planned |
-| Safety rules in code | Planned |
 | Eval script and results | Planned |
 | Live order tracking and "your usual" | Planned |
 | Hinglish, suggestions, voice and group orders | Planned |
@@ -74,5 +85,5 @@ Test logins and eval results will be added as each part works.
 | --- | --- | --- |
 | Product | Set the scope and feature priorities, and settled the budget rules | Analysed the dataset and drafted the product definition |
 | Stack | Chose Python, React, Neon and Vercel | Compared the options |
-| Code | Manage the repository and commits | Wrote and tested the app skeleton |
+| Code | Manage the repository and commits | Wrote and tested the app skeleton, search, menus and safety rules |
 | Docs | Set what they should cover | Drafted the README |

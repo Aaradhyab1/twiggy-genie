@@ -3,11 +3,13 @@ import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from starlette.routing import Route
 
+from backend import catalog
 from backend.mcp_server import mcp_app
 
 WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
@@ -32,6 +34,21 @@ app.router.routes.append(Route("/mcp", endpoint=mcp_app, include_in_schema=False
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/restaurants")
+def search_restaurants(
+    filters: Annotated[catalog.SearchFilters, Query()],
+) -> catalog.SearchResults:
+    return catalog.search(filters)
+
+
+@app.get("/api/restaurants/{restaurant_id}/menu")
+def get_menu(restaurant_id: str) -> catalog.Menu:
+    try:
+        return catalog.get_menu(restaurant_id)
+    except catalog.NotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
 
 
 @app.get("/api/stream-test")
