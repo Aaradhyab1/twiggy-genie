@@ -12,7 +12,7 @@ Order food by asking for it, from Twiggy's own web chat or from any AI assistant
 
 Allergen, diet, budget and confirmation rules belong in server code, not in a prompt, so they apply whichever assistant is connected.
 
-The details are in the [product definition](docs/PRODUCT.md).
+The details are in the [product definition](docs/PRODUCT.md), and [ARCHITECTURE.md](ARCHITECTURE.md) explains how it is built.
 
 ## Stack
 
@@ -45,7 +45,7 @@ To call the MCP server from a real client, leave the app running and use the MCP
 npx @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http --method tools/call --tool-name search_restaurants --tool-arg city=Bengaluru --tool-arg "query=masala dosa"
 ```
 
-Run the tests with `uv run pytest`.
+Run the tests with `uv run pytest`. The database tests are skipped unless `TEST_DATABASE_URL` points to an empty Postgres database.
 
 ## Deploy
 
