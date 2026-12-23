@@ -34,6 +34,16 @@ class DishFacts(Protocol):
     allergens: list[Allergen]
 
 
+DIET_ALIASES = {
+    "vegetarian": Diet.VEG,
+    "eggitarian": Diet.EGGETARIAN,
+    "non_veg": Diet.NONVEG,
+    "non_vegetarian": Diet.NONVEG,
+}
+
+# Each diet allows everything the ones before it do.
+STRICTEST_DIET_FIRST = [Diet.JAIN, Diet.VEG, Diet.EGGETARIAN, Diet.NONVEG]
+
 ALLERGEN_ALIASES = {
     "milk": {Allergen.DAIRY},
     "lactose": {Allergen.DAIRY},
@@ -55,11 +65,28 @@ ALLERGEN_ALIASES = {
 }
 
 
+def _key(name: str) -> str:
+    return name.strip().lower().replace(" ", "_").replace("-", "_")
+
+
+def parse_diet(name: str) -> Diet:
+    key = _key(name)
+    if key in DIET_ALIASES:
+        return DIET_ALIASES[key]
+    if key in list(Diet):
+        return Diet(key)
+    raise ValueError(f"'{name}' isn't a diet Twiggy knows. Use one of: {', '.join(Diet)}.")
+
+
+def stricter_diet(first: Diet, second: Diet | None) -> Diet:
+    return min(first, second or first, key=STRICTEST_DIET_FIRST.index)
+
+
 def parse_allergens(names: list[str]) -> list[Allergen]:
     """Raises ValueError for an allergen the menu data doesn't cover, so it is never ignored."""
     found: set[Allergen] = set()
     for name in names:
-        key = name.strip().lower().replace(" ", "_").replace("-", "_")
+        key = _key(name)
         if key in ALLERGEN_ALIASES:
             found |= ALLERGEN_ALIASES[key]
         elif key in list(Allergen):
@@ -86,8 +113,10 @@ def allergen_conflicts(dish: DishFacts, allergens: list[Allergen]) -> list[Aller
     return sorted(set(dish.allergens) & set(allergens))
 
 
-def is_allowed(dish: DishFacts, diet: Diet, allergens: list[Allergen]) -> bool:
-    return fits_diet(dish, diet) and not allergen_conflicts(dish, allergens)
+def conflicts(dish: DishFacts, diet: Diet, allergens: list[Allergen]) -> list[str]:
+    """Why this person can't have the dish. Empty when they can."""
+    reasons = [] if fits_diet(dish, diet) else [f"doesn't fit a {diet} diet"]
+    return reasons + [f"contains {name}" for name in allergen_conflicts(dish, allergens)]
 
 
 def spending_limit(amount: int, approximate: bool = False) -> int:

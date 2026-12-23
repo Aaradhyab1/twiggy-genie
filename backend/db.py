@@ -31,6 +31,9 @@ def create_tables() -> None:
 
 
 if __name__ == "__main__":
-    create_tables()
-    pool().close()
-    print("The tables are ready.")
+    if "DATABASE_URL" in os.environ:
+        create_tables()
+        pool().close()
+        print("The tables are ready.")
+    else:
+        print("DATABASE_URL is not set, so no tables were created.")

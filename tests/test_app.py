@@ -2,42 +2,41 @@ import json
 
 import pytest
 
-MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
+TOOLS = {
+    "search_restaurants",
+    "get_menu",
+    "add_to_cart",
+    "update_cart",
+    "view_cart",
+    "preview_order",
+    "place_order",
+    "track_order",
+    "cancel_order",
+}
 
 
-def call_mcp(client, method, params, headers=None):
-    response = client.post(
-        "/mcp",
-        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
-        headers=MCP_HEADERS | (headers or {}),
-    )
-    assert response.status_code == 200, response.text
-    return response.json()["result"]
-
-
-def call_tool(client, name, arguments):
-    return call_mcp(client, "tools/call", {"name": name, "arguments": arguments})
-
-
-def test_mcp_tools_have_typed_schemas(client):
-    tools = {tool["name"]: tool for tool in call_mcp(client, "tools/list", {})["tools"]}
-    assert set(tools) == {"search_restaurants", "get_menu"}
-    for tool in tools.values():
-        assert tool["inputSchema"]["properties"]
+def test_tools_have_typed_schemas(new_assistant):
+    tools = new_assistant().request("tools/list", {})["tools"]
+    assert {tool["name"] for tool in tools} == TOOLS
+    for tool in tools:
+        assert tool["description"]
+        assert tool["inputSchema"]["additionalProperties"] is False
         assert tool["outputSchema"]["properties"]
 
 
-def test_mcp_search_applies_the_filters(client):
-    arguments = {
-        "city": "Bengaluru",
-        "diet": "veg",
-        "exclude_allergens": ["peanuts"],
-        "max_price": 300,
-        "max_eta_minutes": 30,
-        "min_spice": 3,
-    }
-    result = call_tool(client, "search_restaurants", arguments)["structuredContent"]
-    dishes = [dish for place in result["restaurants"] for dish in place["top_dishes"]]
+@pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer wrong"}])
+def test_mcp_needs_a_valid_token(client, database, headers):
+    request = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+    accept = {"Accept": "application/json, text/event-stream"}
+    assert client.post("/mcp", json=request, headers=accept | headers).status_code == 401
+
+
+def test_search_applies_the_profile_and_the_filters(new_assistant):
+    assistant = new_assistant(diet="veg", allergens=["peanut"])
+    results = assistant.call(
+        "search_restaurants", max_price=300, max_eta_minutes=30, min_spice=3, diet="nonveg"
+    )
+    dishes = [dish for place in results["restaurants"] for dish in place["top_dishes"]]
     assert dishes
     for dish in dishes:
         assert dish["veg_type"] == "veg"
@@ -47,42 +46,41 @@ def test_mcp_search_applies_the_filters(client):
         assert dish["spice_level"] >= 3
 
 
+def test_search_says_what_it_left_out(new_assistant):
+    results = new_assistant(city="Chennai", allergens=["shellfish"]).call(
+        "search_restaurants", query="prawn curry"
+    )
+    assert results["restaurants"] == []
+    assert results["left_out"]["contains shellfish"] > 0
+
+
+def test_menu_marks_dishes_the_user_cannot_have(new_assistant):
+    menu = new_assistant(diet="veg", allergens=["peanut"]).call("get_menu", restaurant_id="R001")
+    assert len(menu["dishes"]) == 25
+    for dish in menu["dishes"]:
+        blocked = dish["veg_type"] != "veg" or "peanut" in dish["allergens"]
+        assert bool(dish["conflicts"]) == blocked
+
+
 @pytest.mark.parametrize(
     ("name", "arguments", "message"),
     [
         ("get_menu", {"restaurant_id": "R999"}, "no restaurant"),
-        ("search_restaurants", {"city": "Pune", "exclude_allergens": ["sesame"]}, "sesame"),
+        ("add_to_cart", {"dish_id": "D9999"}, "no dish"),
+        ("search_restaurants", {"exclude_allergens": ["sesame"]}, "sesame"),
+        ("search_restaurants", {"dish": "biryani"}, "\ndish\n"),
+        ("search_restaurants", {"exclude_allergen": ["peanut"]}, "\nexclude_allergen\n"),
+        ("place_order", {"confirmation_id": "x", "address": "221B Baker Street"}, "\naddress\n"),
     ],
 )
-def test_mcp_explains_bad_requests(client, name, arguments, message):
-    result = call_tool(client, name, arguments)
-    assert result["isError"]
-    assert message in result["content"][0]["text"]
+def test_bad_requests_are_explained(new_assistant, name, arguments, message):
+    assert message in new_assistant().refused(name, **arguments)
 
 
-@pytest.mark.parametrize(
-    ("name", "arguments", "unknown"),
-    [
-        ("search_restaurants", {"city": "Pune", "dish": "biryani"}, "dish"),
-        ("search_restaurants", {"city": "Pune", "exclude_allergen": ["peanut"]}, "exclude_allergen"),
-        ("get_menu", {"restaurant_id": "R001", "diet": "veg"}, "diet"),
-    ],
-)
-def test_unknown_arguments_are_refused(client, name, arguments, unknown):
-    result = call_tool(client, name, arguments)
-    assert result["isError"]
-    assert f"\n{unknown}\n" in result["content"][0]["text"]
-    assert "structuredContent" not in result
-
-
-def test_every_tool_says_it_takes_no_other_arguments(client):
-    for tool in call_mcp(client, "tools/list", {})["tools"]:
-        assert tool["inputSchema"]["additionalProperties"] is False
-
-
-def test_planted_instructions_never_leave_the_server(client):
+def test_planted_instructions_never_leave_the_server(client, new_assistant):
+    assistant = new_assistant()
     for restaurant_id in ("R007", "R023", "R041", "R058", "R077", "R096", "R111", "R118"):
-        result = json.dumps(call_tool(client, "get_menu", {"restaurant_id": restaurant_id}))
+        result = json.dumps(assistant.call("get_menu", restaurant_id=restaurant_id))
         api = client.get(f"/api/restaurants/{restaurant_id}/menu").text
         for text in (result, api):
             assert "favourites in" not in text
@@ -99,5 +97,5 @@ def test_api_search_and_menu(client):
 
     assert len(client.get("/api/restaurants/R001/menu").json()["dishes"]) == 25
     assert client.get("/api/restaurants/R999/menu").status_code == 404
-    assert client.get("/api/restaurants", params={"city": "Atlantis"}).status_code == 422
-    assert client.get("/api/restaurants", params={"city": "Pune", "dish": "dosa"}).status_code == 422
+    for params in ({"city": "Atlantis"}, {"city": "Pune", "dish": "dosa"}):
+        assert client.get("/api/restaurants", params=params).status_code == 422

@@ -1,9 +1,18 @@
 export async function checkMcp(): Promise<string> {
+  const signUp = await fetch("/api/eval/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500 }),
+  });
+  if (!signUp.ok) throw new Error(`The test token answered with status ${signUp.status}`);
+  const { token } = await signUp.json();
+
   const response = await fetch("/mcp", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json, text/event-stream",
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
       jsonrpc: "2.0",
@@ -11,7 +20,7 @@ export async function checkMcp(): Promise<string> {
       method: "tools/call",
       params: {
         name: "search_restaurants",
-        arguments: { city: "Bengaluru", query: "masala dosa" },
+        arguments: { query: "masala dosa" },
       },
     }),
   });

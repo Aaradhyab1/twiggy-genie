@@ -1,6 +1,6 @@
 # Architecture
 
-> Accounts, carts, ordering and the Genie chat are designed but not built yet. The [README](README.md) lists what works today.
+> The Genie chat is designed but not built yet. The [README](README.md) lists what works today.
 
 ```mermaid
 flowchart LR
@@ -50,6 +50,35 @@ The tables are in [`backend/schema.sql`](backend/schema.sql). Restaurants and di
 | Stateless MCP | Requests from one client can reach different servers | The server can't push updates to an MCP client |
 | Catalogue in memory | Search takes about a millisecond and needs no database | Changing a menu means deploying again |
 | Travel time from straight-line distance at 25 km/h | No paid maps service | It ignores roads and traffic |
+
+## From cart to order
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Assistant
+    participant Twiggy
+    User->>Assistant: "Order a masala dosa"
+    Assistant->>Twiggy: add_to_cart
+    Note over Twiggy: Checks diet, allergens, city, opening and limit
+    Assistant->>Twiggy: preview_order
+    Twiggy-->>Assistant: Cart, total, address, confirmation id
+    Assistant->>User: Shows the preview
+    User->>Assistant: "Yes"
+    Assistant->>Twiggy: place_order with the confirmation id
+    Note over Twiggy: Checks the id, the cart and every rule again
+    Twiggy-->>Assistant: Order placed
+```
+
+- **Stricter only:** the chat can add an allergen or a stricter diet to a cart, never remove one. Only a profile edit can.
+- **Spending limit:** going over a limit the user stated is refused until the assistant sends a higher one.
+- **Second yes:** an order over the profile budget, or above ₹2,000, needs `confirmed_again`.
+- **One at a time:** every change to a user's cart or orders locks their row first, so two tabs can't interleave.
+- **What the server can't know:** it can require a preview, but not prove that a person read it in an outside assistant.
+
+## Sign-in
+
+Passwords are hashed with Argon2. A token is a long random string, and only its SHA-256 hash is stored. The web page keeps its token in a cookie that scripts can't read, and MCP clients send theirs as a bearer token. There is no limit on login attempts yet.
 
 ## Order status
 

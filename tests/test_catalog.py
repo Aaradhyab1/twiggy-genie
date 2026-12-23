@@ -98,6 +98,7 @@ def test_closest_dishes_never_ignore_an_allergy():
     )
     assert results.restaurant_count == 0
     assert results.closest_dishes == []
+    assert set(results.left_out) == {"contains shellfish"}
 
 
 @pytest.mark.parametrize("sort_by", ["price", "eta", "rating"])

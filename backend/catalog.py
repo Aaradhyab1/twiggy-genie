@@ -1,13 +1,15 @@
 import json
 import math
 import re
+from collections import Counter
 from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.rules import Allergen, Diet, is_allowed, spending_limit
+from backend.errors import RequestError
+from backend.rules import Allergen, Diet, conflicts, spending_limit
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 TRAVEL_KMPH = 25
@@ -24,6 +26,25 @@ class City(StrEnum):
     HYDERABAD = "Hyderabad"
     MUMBAI = "Mumbai"
     PUNE = "Pune"
+
+
+CITY_ALIASES = {
+    "bangalore": City.BENGALURU,
+    "madras": City.CHENNAI,
+    "new delhi": City.DELHI,
+    "bombay": City.MUMBAI,
+    "poona": City.PUNE,
+}
+
+
+def parse_city(name: str) -> City:
+    key = name.strip().lower()
+    if key in CITY_ALIASES:
+        return CITY_ALIASES[key]
+    for city in City:
+        if city.lower() == key:
+            return city
+    raise ValueError(f"Twiggy isn't in '{name}' yet. It delivers in {', '.join(City)}.")
 
 
 class Cuisine(StrEnum):
@@ -109,11 +130,18 @@ class SearchResults(BaseModel):
         description="Filled only when nothing matched. These miss the price or time limit, "
         "so offer them and wait for a yes."
     )
+    left_out: dict[str, int] = Field(
+        description="How many matching dishes were hidden, by reason, such as 'contains peanut'"
+    )
+
+
+class MenuDish(DishResult):
+    conflicts: list[str] = Field(description="Why this user can't order it. Empty when they can.")
 
 
 class Menu(BaseModel):
     restaurant: RestaurantInfo
-    dishes: list[DishResult]
+    dishes: list[MenuDish]
 
 
 class SearchFilters(BaseModel):
@@ -133,10 +161,6 @@ class SearchFilters(BaseModel):
     include_closed: bool = False
     sort_by: Literal["rating", "price", "eta"] = "rating"
     limit: int = Field(10, ge=1, le=20)
-
-
-class NotFoundError(Exception):
-    pass
 
 
 def _load(filename: str) -> list[dict]:
@@ -199,8 +223,8 @@ def _dish_result(dish: Dish, restaurant: Restaurant, deliver_to: Location | None
     )
 
 
-def _restaurant_info(restaurant: Restaurant) -> dict:
-    return restaurant.model_dump(include=set(RestaurantInfo.model_fields))
+def restaurant_info(restaurant: Restaurant) -> RestaurantInfo:
+    return RestaurantInfo(**restaurant.model_dump(include=set(RestaurantInfo.model_fields)))
 
 
 def _sort_key(sort_by: str):
@@ -212,7 +236,7 @@ def _sort_key(sort_by: str):
 
 
 def _matches(
-    filters: SearchFilters, deliver_to: Location | None
+    filters: SearchFilters, deliver_to: Location | None, left_out: Counter[str] | None = None
 ) -> list[tuple[Restaurant, list[DishResult]]]:
     words = _words(filters.query)
     price_limit = filters.max_price and spending_limit(
@@ -231,10 +255,14 @@ def _matches(
         whole_menu = _names_restaurant(words, restaurant)
         dishes = []
         for dish in MENUS[restaurant.id]:
+            if not (whole_menu or words <= DISH_WORDS[dish.id]):
+                continue
+            if reasons := conflicts(dish, filters.diet, filters.exclude_allergens):
+                if left_out is not None:
+                    left_out.update(reasons)
+                continue
             if (
-                not (whole_menu or words <= DISH_WORDS[dish.id])
-                or not is_allowed(dish, filters.diet, filters.exclude_allergens)
-                or not filters.min_spice <= dish.spice_level <= filters.max_spice
+                not filters.min_spice <= dish.spice_level <= filters.max_spice
                 or (price_limit and dish.price > price_limit)
             ):
                 continue
@@ -271,28 +299,53 @@ def _closest(filters: SearchFilters, deliver_to: Location | None) -> list[Closes
 
 
 def search(filters: SearchFilters, deliver_to: Location | None = None) -> SearchResults:
-    found = _matches(filters, deliver_to)
+    left_out: Counter[str] = Counter()
+    found = _matches(filters, deliver_to, left_out)
     sort_key = _sort_key(filters.sort_by)
     found.sort(key=lambda match: sort_key(match[1][0]))
     return SearchResults(
         restaurant_count=len(found),
         restaurants=[
             RestaurantResult(
-                **_restaurant_info(restaurant),
+                **restaurant_info(restaurant).model_dump(),
                 matching_dish_count=len(dishes),
                 top_dishes=dishes[:DISHES_PER_RESULT],
             )
             for restaurant, dishes in found[: filters.limit]
         ],
         closest_dishes=[] if found else _closest(filters, deliver_to),
+        left_out=left_out,
     )
 
 
-def get_menu(restaurant_id: str, deliver_to: Location | None = None) -> Menu:
+def find_restaurant(restaurant_id: str) -> Restaurant:
     restaurant = RESTAURANTS.get(restaurant_id.strip().upper())
     if restaurant is None:
-        raise NotFoundError(f"There is no restaurant with the id '{restaurant_id}'.")
+        raise RequestError(f"There is no restaurant with the id '{restaurant_id}'.", 404)
+    return restaurant
+
+
+def find_dish(dish_id: str) -> Dish:
+    dish = DISHES.get(dish_id.strip().upper())
+    if dish is None:
+        raise RequestError(f"There is no dish with the id '{dish_id}'.", 404)
+    return dish
+
+
+def get_menu(
+    restaurant_id: str,
+    deliver_to: Location | None = None,
+    diet: Diet = Diet.NONVEG,
+    allergens: list[Allergen] | None = None,
+) -> Menu:
+    restaurant = find_restaurant(restaurant_id)
     return Menu(
-        restaurant=RestaurantInfo(**_restaurant_info(restaurant)),
-        dishes=[_dish_result(dish, restaurant, deliver_to) for dish in MENUS[restaurant.id]],
+        restaurant=restaurant_info(restaurant),
+        dishes=[
+            MenuDish(
+                **_dish_result(dish, restaurant, deliver_to).model_dump(),
+                conflicts=conflicts(dish, diet, allergens or []),
+            )
+            for dish in MENUS[restaurant.id]
+        ],
     )

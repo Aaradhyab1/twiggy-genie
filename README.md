@@ -2,7 +2,7 @@
 
 Order food by asking for it, from Twiggy's own web chat or from any AI assistant that supports the Model Context Protocol (MCP).
 
-> **Status:** search and menus work over MCP and the web API. Accounts, carts and ordering aren't built yet.
+> **Status:** accounts, search, carts, ordering and tracking work over MCP and the web API. The Genie chat isn't built yet.
 
 ## What it does
 
@@ -25,35 +25,66 @@ The details are in the [product definition](docs/PRODUCT.md), and [ARCHITECTURE.
 
 ## Run it on your computer
 
-You need [uv](https://docs.astral.sh/uv/), which also installs the right Python version, and [Node.js](https://nodejs.org/) 22.12 or later.
+You need a Postgres database, such as a free one from [Neon](https://neon.com/), [uv](https://docs.astral.sh/uv/), which also installs the right Python version, and [Node.js](https://nodejs.org/) 22.12 or later.
 
-Build the web page once, then start the app from the repository root:
+Copy `.env.example` to `.env` and put your database's connection string in it. Then build the web page, create the tables and start the app:
 
 ```
 cd web
 npm ci
 npm run build
 cd ..
-uv run uvicorn backend.main:app --port 8000
+uv run --env-file .env python -m backend.db
+uv run --env-file .env uvicorn backend.main:app --port 8000
 ```
 
 Open http://localhost:8000 and select **Run the checks**. The API reference is at http://localhost:8000/docs.
 
-To call the MCP server from a real client, leave the app running and use the MCP Inspector in another terminal:
-
-```
-npx @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http --method tools/call --tool-name search_restaurants --tool-arg city=Bengaluru --tool-arg "query=masala dosa"
-```
-
 Run the tests with `uv run pytest`. The database tests are skipped unless `TEST_DATABASE_URL` points to an empty Postgres database.
+
+## Connect an MCP client
+
+The server is at `/mcp` and needs a bearer token for each user.
+
+**Get a test token.** This makes a new user with the profile you send:
+
+```
+curl -X POST http://localhost:8000/api/eval/token -H "Content-Type: application/json" -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
+```
+
+In Windows PowerShell:
+
+```
+Invoke-RestMethod http://localhost:8000/api/eval/token -Method Post -ContentType "application/json" -Body '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
+```
+
+Test tokens last 7 days. With a real account, `POST /api/tokens` makes one that lasts 30 days.
+
+**Use it**, for example with the MCP Inspector:
+
+```
+npx @modelcontextprotocol/inspector --cli http://localhost:8000/mcp --transport http --header "Authorization: Bearer YOUR_TOKEN" --method tools/call --tool-name search_restaurants --tool-arg "query=masala dosa"
+```
+
+| Tool | What it does |
+| --- | --- |
+| `search_restaurants` | Finds dishes the user can eat that match the filters |
+| `get_menu` | Lists a restaurant's dishes and marks the ones the user can't have |
+| `add_to_cart` | Adds a dish, unless it breaks the user's diet, allergies or limit |
+| `update_cart` | Changes a quantity, removes a dish or swaps it |
+| `view_cart` | Shows the cart, its total and any problems |
+| `preview_order` | Shows the final order and returns a confirmation id |
+| `place_order` | Places the order, given that confirmation id |
+| `track_order` | Shows an order's status |
+| `cancel_order` | Cancels an order before cooking starts |
 
 ## Deploy
 
-Import the repository at [vercel.com/new](https://vercel.com/new) and deploy it without changing any settings. The build steps are in `pyproject.toml`. No environment variables are needed.
+Import the repository at [vercel.com/new](https://vercel.com/new) and deploy it without changing any settings. Connect a Neon database to the project so that `DATABASE_URL` is set, then redeploy. The build creates the tables.
 
 ## How search works
 
-- **Delivery time** is the dish's preparation time plus travel at 25 km/h, in a straight line from the restaurant. Until accounts exist, travel is measured to the middle of the city's restaurants.
+- **Delivery time** is the dish's preparation time plus travel at 25 km/h, in a straight line from the restaurant. Without an exact location in the profile, travel is measured to the middle of the city's restaurants.
 - **Filters** apply to each dish, except the rating filter, which is for the restaurant.
 - **Closed restaurants** are left out.
 - **Nothing in budget or in time?** Search returns up to three of the closest dishes separately, so they can be offered but not added without a yes. Diet and allergens are never relaxed.
@@ -67,14 +98,14 @@ The data in `data/` is the dataset supplied with the brief, unchanged. It never 
 | --- | --- |
 | App skeleton: `/mcp`, streaming and React page | Built |
 | Search and menus, with delivery times | Built |
-| Diet, allergen and budget rules | Written and tested; search uses them, carts will next |
-| Sign-up, login and profile | Planned |
-| Carts and orders | Planned |
-| Order lifecycle simulator | Planned |
-| Ordering tools on the MCP server, and test token endpoint | Planned |
+| Diet, allergen, budget and confirmation rules | Built |
+| Sign-up, login and profile | Built in the API; the web pages are planned |
+| Carts, orders and tracking | Built |
+| Order lifecycle simulator | Built |
+| MCP server with all nine tools, and the test token endpoint | Built |
 | Genie chat, tool trace and live cart | Planned |
 | Eval script and results | Planned |
-| Live order tracking and "your usual" | Planned |
+| Live tracking in the chat, and "your usual" | Planned |
 | Hinglish, suggestions, voice and group orders | Planned |
 
 Test logins and eval results will be added as each part works.
@@ -85,5 +116,5 @@ Test logins and eval results will be added as each part works.
 | --- | --- | --- |
 | Product | Set the scope and feature priorities, and settled the budget rules | Analysed the dataset and drafted the product definition |
 | Stack | Chose Python, React, Neon and Vercel | Compared the options |
-| Code | Manage the repository and commits | Wrote and tested the app skeleton, search, menus and safety rules |
-| Docs | Set what they should cover | Drafted the README |
+| Code | Manage the repository and commits | Wrote and tested the backend and the MCP server |
+| Docs | Set what they should cover | Drafted the README and architecture document |
