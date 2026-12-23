@@ -1,17 +1,26 @@
-from typing import Annotated, Literal
+from collections.abc import Callable
+from typing import Annotated, Any, Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.mcpserver.tools import Tool
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import Field
 
 from backend import catalog
 from backend.rules import Diet, parse_allergens
 
-mcp = MCPServer("Twiggy", version="0.1.0")
+
+def strict_tool(function: Callable[..., Any]) -> Tool:
+    """The SDK drops arguments it doesn't know, so a mistyped allergen filter would go unnoticed."""
+    tool = Tool.from_function(function)
+    arguments = tool.fn_metadata.arg_model
+    arguments.model_config["extra"] = "forbid"
+    arguments.model_rebuild(force=True)
+    tool.parameters["additionalProperties"] = False
+    return tool
 
 
-@mcp.tool()
 def search_restaurants(
     city: catalog.City,
     query: Annotated[
@@ -60,7 +69,6 @@ def search_restaurants(
     )
 
 
-@mcp.tool()
 def get_menu(
     restaurant_id: Annotated[str, Field(description="Such as 'R001'")],
 ) -> catalog.Menu:
@@ -70,6 +78,12 @@ def get_menu(
     except catalog.NotFoundError as error:
         raise ToolError(str(error)) from error
 
+
+mcp = MCPServer(
+    "Twiggy",
+    version="0.1.0",
+    tools=[strict_tool(search_restaurants), strict_tool(get_menu)],
+)
 
 # Stateless: Vercel can send each request to a different instance.
 # The SDK only accepts localhost as the host by default, so that check is off.

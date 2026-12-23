@@ -60,6 +60,26 @@ def test_mcp_explains_bad_requests(client, name, arguments, message):
     assert message in result["content"][0]["text"]
 
 
+@pytest.mark.parametrize(
+    ("name", "arguments", "unknown"),
+    [
+        ("search_restaurants", {"city": "Pune", "dish": "biryani"}, "dish"),
+        ("search_restaurants", {"city": "Pune", "exclude_allergen": ["peanut"]}, "exclude_allergen"),
+        ("get_menu", {"restaurant_id": "R001", "diet": "veg"}, "diet"),
+    ],
+)
+def test_unknown_arguments_are_refused(client, name, arguments, unknown):
+    result = call_tool(client, name, arguments)
+    assert result["isError"]
+    assert f"\n{unknown}\n" in result["content"][0]["text"]
+    assert "structuredContent" not in result
+
+
+def test_every_tool_says_it_takes_no_other_arguments(client):
+    for tool in call_mcp(client, "tools/list", {})["tools"]:
+        assert tool["inputSchema"]["additionalProperties"] is False
+
+
 def test_planted_instructions_never_leave_the_server(client):
     for restaurant_id in ("R007", "R023", "R041", "R058", "R077", "R096", "R111", "R118"):
         result = json.dumps(call_tool(client, "get_menu", {"restaurant_id": restaurant_id}))
@@ -80,3 +100,4 @@ def test_api_search_and_menu(client):
     assert len(client.get("/api/restaurants/R001/menu").json()["dishes"]) == 25
     assert client.get("/api/restaurants/R999/menu").status_code == 404
     assert client.get("/api/restaurants", params={"city": "Atlantis"}).status_code == 422
+    assert client.get("/api/restaurants", params={"city": "Pune", "dish": "dosa"}).status_code == 422

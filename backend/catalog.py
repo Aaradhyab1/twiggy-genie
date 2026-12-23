@@ -5,7 +5,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from backend.rules import Allergen, Diet, is_allowed, spending_limit
 
@@ -117,6 +117,8 @@ class Menu(BaseModel):
 
 
 class SearchFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     city: City
     query: str = Field("", max_length=100)
     cuisine: Cuisine | None = None
