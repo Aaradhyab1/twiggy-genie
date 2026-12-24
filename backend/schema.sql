@@ -78,3 +78,19 @@ CREATE TABLE IF NOT EXISTS order_items (
     quantity integer NOT NULL CHECK (quantity > 0),
     PRIMARY KEY (order_id, dish_id)
 );
+
+-- The chat as the model sees it: user, assistant and tool messages.
+CREATE TABLE IF NOT EXISTS chat_messages (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+    message jsonb NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chat_messages_user_id ON chat_messages (user_id, id);
+
+-- The preview Genie last showed, and how many times the user has said yes to it.
+CREATE TABLE IF NOT EXISTS chat_previews (
+    user_id uuid PRIMARY KEY REFERENCES users ON DELETE CASCADE,
+    confirmation_id text NOT NULL REFERENCES confirmations ON DELETE CASCADE,
+    yes_count integer NOT NULL DEFAULT 0
+);

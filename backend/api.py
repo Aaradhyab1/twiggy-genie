@@ -1,12 +1,21 @@
-from typing import Annotated
+import asyncio
+import json
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from backend import accounts, carts, catalog, orders
+from backend import accounts, carts, catalog, genie, orders
 from backend.errors import RequestError
+from backend.order_status import OrderStatus
 
 COOKIE = "twiggy_session"
+FINISHED = {OrderStatus.DELIVERED, OrderStatus.CANCELLED}
+SECONDS_BETWEEN_CHECKS = 5
 
 router = APIRouter(prefix="/api")
 
@@ -24,6 +33,10 @@ class NewCartItem(carts.Restrictions):
 class CartItemChange(carts.Restrictions):
     quantity: int = Field(ge=0, le=carts.MAX_QUANTITY)
     replace_with_dish_id: str | None = None
+
+
+class ChatMessage(BaseModel):
+    message: str = Field(min_length=1, max_length=1000)
 
 
 class PlaceOrder(BaseModel):
@@ -58,6 +71,18 @@ def start_session(request: Request, response: Response, user: accounts.User) -> 
         # Browsers won't keep a secure cookie on http://localhost.
         secure=request.url.hostname not in ("localhost", "127.0.0.1"),
         samesite="lax",
+    )
+
+
+def stream(events: AsyncIterator[dict[str, Any]]) -> StreamingResponse:
+    async def lines() -> AsyncIterator[str]:
+        async for event in events:
+            yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+    return StreamingResponse(
+        lines(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
     )
 
 
@@ -164,3 +189,40 @@ def track_order(order_id: str, user: CurrentUser) -> orders.Order:
 @router.post("/orders/{order_id}/cancel")
 def cancel_order(order_id: str, user: CurrentUser) -> orders.Order:
     return orders.cancel_order(user.id, order_id)
+
+
+@router.get("/orders/{order_id}/events")
+async def follow_order(order_id: str, user: CurrentUser) -> StreamingResponse:
+    """Sends the order now and each time its status changes, until it's delivered or cancelled."""
+    order = await run_in_threadpool(orders.track_order, user.id, order_id)
+
+    async def events() -> AsyncIterator[dict[str, Any]]:
+        latest, shown = order, None
+        while True:
+            if latest.status != shown:
+                yield latest.model_dump(mode="json")
+                shown = latest.status
+            if shown in FINISHED:
+                return
+            # Wakes up for the next status, but checks sooner in case the order gets cancelled.
+            now = datetime.now(UTC)
+            waits = [(step.at - now).total_seconds() for step in latest.timeline if step.at > now]
+            await asyncio.sleep(min([*waits, SECONDS_BETWEEN_CHECKS]) + 0.1)
+            latest = await run_in_threadpool(orders.track_order, user.id, order_id)
+
+    return stream(events())
+
+
+@router.post("/chat")
+async def chat(body: ChatMessage, user: CurrentUser, request: Request) -> StreamingResponse:
+    return stream(genie.chat(user, request_token(request), body.message))
+
+
+@router.get("/chat")
+def get_chat(user: CurrentUser) -> list[dict[str, Any]]:
+    return genie.visible_history(user.id)
+
+
+@router.delete("/chat", status_code=204)
+def clear_chat(user: CurrentUser) -> None:
+    genie.clear_history(user.id)
