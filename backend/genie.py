@@ -317,7 +317,9 @@ def visible_history(user_id: UUID) -> list[dict[str, Any]]:
             continue
         if message["role"] == "user" or not shown or shown[-1]["role"] == "user":
             shown.append({"role": message["role"], "text": "", "tools": []})
-        shown[-1]["text"] += message["content"] or ""
+        # What Genie says after using a tool starts a new paragraph, as it does while streaming.
+        gap = "\n\n" if shown[-1]["text"] and message["content"] else ""
+        shown[-1]["text"] += gap + (message["content"] or "")
         for call in message.get("tool_calls", []):
             tool = {
                 "id": call["id"],

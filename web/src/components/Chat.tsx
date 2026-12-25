@@ -1,0 +1,157 @@
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { api, chat, type ChatEvent, type Message, messageOf } from "../api";
+import { DishCards } from "./DishCards";
+import { ToolTrace } from "./ToolTrace";
+
+const IDEAS = [
+  "Something spicy under ₹300 in 30 minutes",
+  "Kuch halka khana hai, ₹250 ke andar",
+  "Order a masala dosa for me",
+];
+
+function withEvent(message: Message, event: ChatEvent): Message {
+  switch (event.type) {
+    case "text":
+      return { ...message, text: message.text + event.text };
+    case "error":
+      return { ...message, text: [message.text, event.message].filter(Boolean).join("\n\n") };
+    case "tool": {
+      const { id, name, arguments: given } = event;
+      // Whatever Genie says after using a tool starts a new paragraph.
+      const text = message.text && `${message.text.trimEnd()}\n\n`;
+      return { ...message, text, tools: [...message.tools, { id, name, arguments: given }] };
+    }
+    case "tool_result":
+      return {
+        ...message,
+        tools: message.tools.map((tool) =>
+          tool.id === event.id ? { ...tool, ok: event.ok, result: event.result } : tool,
+        ),
+      };
+    default:
+      return message;
+  }
+}
+
+/** The label for a one-tap yes, when Genie is waiting for one. */
+function yesButton(message: Message | undefined) {
+  const last = message?.tools.at(-1);
+  if (last?.name === "preview_order" && last.ok) return "Yes, place it";
+  if (last?.name === "place_order" && last.ok === false && String(last.result).includes("second time"))
+    return "Yes, I'm sure";
+}
+
+function RichText({ text }: { text: string }) {
+  return (
+    <p className="text">
+      {text
+        .trim()
+        .split("**")
+        .map((part, index) => (index % 2 ? <strong key={index}>{part}</strong> : part))}
+    </p>
+  );
+}
+
+type Props = { cartIsEmpty: boolean; onEvent: (event: ChatEvent, tool?: string) => void };
+
+export function Chat({ cartIsEmpty, onEvent }: Props) {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const log = useRef<HTMLDivElement>(null);
+  const waitingForYes = !busy && !cartIsEmpty && yesButton(messages.at(-1));
+
+  useEffect(() => {
+    api.messages().then(setMessages, () => {});
+  }, []);
+
+  useEffect(() => {
+    log.current?.scrollTo({ top: log.current.scrollHeight });
+  }, [messages]);
+
+  async function send(text: string) {
+    if (!text.trim() || busy) return;
+    setDraft("");
+    setBusy(true);
+    let reply: Message = { role: "assistant", text: "", tools: [] };
+    const show = (event: ChatEvent) => {
+      reply = withEvent(reply, event);
+      setMessages((current) => [...current.slice(0, -1), reply]);
+    };
+    setMessages((current) => [...current, { role: "user", text: text.trim(), tools: [] }, reply]);
+    try {
+      for await (const event of chat(text.trim())) {
+        show(event);
+        const tool = "id" in event ? reply.tools.find(({ id }) => id === event.id) : undefined;
+        onEvent(event, tool?.name);
+      }
+    } catch (problem) {
+      show({ type: "error", message: messageOf(problem) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function startOver() {
+    await api.clearChat();
+    setMessages([]);
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    send(draft);
+  }
+
+  return (
+    <section className="chat" aria-label="Chat with Genie">
+      <div className="log" role="log" aria-busy={busy} ref={log}>
+        {!messages.length && (
+          <div className="ideas">
+            <h2>What do you feel like eating?</h2>
+            <p>Write in English, Hinglish or Hindi.</p>
+            {IDEAS.map((idea) => (
+              <button key={idea} onClick={() => send(idea)}>
+                {idea}
+              </button>
+            ))}
+          </div>
+        )}
+        {messages.map((message, index) => (
+          <article key={index} className={message.role}>
+            {message.tools.map((call) => (
+              <ToolTrace key={call.id} call={call} />
+            ))}
+            {message.text.trim() && <RichText text={message.text} />}
+            {message.role === "assistant" && <DishCards message={message} />}
+            {busy && index === messages.length - 1 && !message.text.trim() && (
+              <p className="hint">Genie is on it…</p>
+            )}
+          </article>
+        ))}
+        {waitingForYes && (
+          <button className="primary" onClick={() => send("Yes")}>
+            {waitingForYes}
+          </button>
+        )}
+      </div>
+
+      <form className="composer" onSubmit={submit}>
+        <input
+          aria-label="Message to Genie"
+          placeholder="Tell Genie what you want"
+          maxLength={1000}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <button className="primary" disabled={busy || !draft.trim()}>
+          Send
+        </button>
+      </form>
+      {messages.length > 0 && !busy && (
+        <button className="link" onClick={startOver}>
+          Clear chat
+        </button>
+      )}
+    </section>
+  );
+}
