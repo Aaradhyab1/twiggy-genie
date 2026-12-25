@@ -1,67 +1,127 @@
-import { useState } from "react";
-import { checkMcp, checkStreaming } from "./checks";
-
-type Status = "idle" | "running" | "passed" | "failed";
-type Check = { status: Status; detail: string };
-
-const IDLE: Check = { status: "idle", detail: "" };
-const LABELS: Record<Status, string> = {
-  idle: "Not run",
-  running: "Running",
-  passed: "Passed",
-  failed: "Failed",
-};
-
-async function run(check: () => Promise<string>, update: (result: Check) => void) {
-  update({ status: "running", detail: "" });
-  try {
-    update({ status: "passed", detail: await check() });
-  } catch (error) {
-    update({ status: "failed", detail: error instanceof Error ? error.message : String(error) });
-  }
-}
+import { useCallback, useEffect, useState } from "react";
+import {
+  api,
+  ApiError,
+  type Cart,
+  type ChatEvent,
+  messageOf,
+  type Order,
+  type Preview,
+  type User,
+} from "./api";
+import { CartPanel } from "./components/CartPanel";
+import { Chat } from "./components/Chat";
+import { ConnectAssistant } from "./components/ConnectAssistant";
+import { Dialog } from "./components/Dialog";
+import { OrderCard } from "./components/OrderCard";
+import { EditProfile } from "./components/ProfileForm";
+import { SignIn } from "./components/SignIn";
 
 export default function App() {
-  const [mcp, setMcp] = useState(IDLE);
-  const [stream, setStream] = useState(IDLE);
-  const [reply, setReply] = useState("");
-  const running = mcp.status === "running" || stream.status === "running";
+  // undefined until we know whether someone is logged in.
+  const [user, setUser] = useState<User | null>();
+  const [error, setError] = useState("");
 
-  async function runAll() {
-    setReply("");
-    await Promise.all([
-      run(checkMcp, setMcp),
-      run(() => checkStreaming((text) => setReply((current) => current + text)), setStream),
-    ]);
-  }
+  useEffect(() => {
+    api.profile().then(setUser, (problem) => {
+      if (problem instanceof ApiError && problem.status === 401) setUser(null);
+      else setError(messageOf(problem));
+    });
+  }, []);
 
-  return (
-    <main>
-      <h1>Twiggy Genie</h1>
-      <p>Ordering isn't built yet. This page checks that the hosting works.</p>
-      <button onClick={runAll} disabled={running}>
-        {running ? "Checking…" : "Run the checks"}
-      </button>
-      <ul>
-        <Row name="React page" check={{ status: "passed", detail: "You're looking at it." }} />
-        <Row name="MCP server at /mcp" check={mcp} />
-        <Row name="Streaming reply" check={stream} text={reply} />
-      </ul>
-    </main>
-  );
+  if (error) return <p className="error page-message">{error}</p>;
+  if (user === undefined) return <p className="page-message">Loading…</p>;
+  if (user === null) return <SignIn onSignedIn={setUser} />;
+  return <Home key={user.id} user={user} onUser={setUser} />;
 }
 
-function Row({ name, check, text }: { name: string; check: Check; text?: string }) {
+function Home({ user, onUser }: { user: User; onUser: (user: User | null) => void }) {
+  const [cart, setCart] = useState<Cart>();
+  const [order, setOrder] = useState<Order>();
+  const [open, setOpen] = useState<"profile" | "connect">();
+  // On a phone, the chat and the cart take turns.
+  const [showCart, setShowCart] = useState(false);
+
+  const refreshCart = useCallback(() => {
+    api.cart().then(setCart, (problem) => {
+      if (problem instanceof ApiError && problem.status === 401) onUser(null);
+    });
+  }, [onUser]);
+
+  useEffect(() => {
+    refreshCart();
+    api.orders().then(([latest]) => setOrder(latest), () => {});
+    // Another assistant may have changed the cart in the meantime.
+    window.addEventListener("focus", refreshCart);
+    return () => window.removeEventListener("focus", refreshCart);
+  }, [refreshCart]);
+
+  function follow(event: ChatEvent, tool?: string) {
+    if (event.type !== "tool_result" || !event.ok) return;
+    if (tool === "add_to_cart" || tool === "update_cart" || tool === "view_cart") {
+      setCart(event.result as Cart);
+    } else if (tool === "preview_order") {
+      setCart((event.result as Preview).cart);
+    } else if (tool === "place_order" || tool === "cancel_order") {
+      setOrder(event.result as Order);
+      refreshCart();
+    }
+  }
+
+  async function logOut() {
+    await api.logOut();
+    onUser(null);
+  }
+
+  const count = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
   return (
-    <li>
-      <div className="row">
-        <h2>{name}</h2>
-        <span className={check.status} role="status">
-          {LABELS[check.status]}
-        </span>
-      </div>
-      {text && <p>{text}</p>}
-      {check.detail && <p className="detail">{check.detail}</p>}
-    </li>
+    <div className={showCart ? "app show-cart" : "app"}>
+      <header>
+        <h1>Twiggy Genie</h1>
+        <nav>
+          <button className="cart-toggle" onClick={() => setShowCart(!showCart)}>
+            {showCart ? "Chat" : `Cart (${count})`}
+          </button>
+          <button onClick={() => setOpen("profile")}>Profile</button>
+          <button onClick={() => setOpen("connect")}>Connect</button>
+          <button onClick={logOut}>Log out</button>
+        </nav>
+      </header>
+
+      <main>
+        <Chat cartIsEmpty={count === 0} onEvent={follow} />
+        <aside>
+          {cart && (
+            <CartPanel
+              cart={cart}
+              onCart={setCart}
+              onOrder={(placed) => {
+                setOrder(placed);
+                refreshCart();
+              }}
+            />
+          )}
+          {order && <OrderCard order={order} onChange={setOrder} />}
+        </aside>
+      </main>
+
+      {open === "profile" && (
+        <Dialog title="Your profile" onClose={() => setOpen(undefined)}>
+          <EditProfile
+            user={user}
+            onSaved={(saved) => {
+              onUser(saved);
+              setOpen(undefined);
+              refreshCart();
+            }}
+          />
+        </Dialog>
+      )}
+      {open === "connect" && (
+        <Dialog title="Connect another assistant" onClose={() => setOpen(undefined)}>
+          <ConnectAssistant />
+        </Dialog>
+      )}
+    </div>
   );
 }

@@ -1,58 +1,504 @@
 :root {
   color-scheme: light dark;
+  --page: light-dark(#f2f5f3, #101613);
+  --surface: light-dark(#ffffff, #19211d);
+  --text: light-dark(#17211c, #e8efeb);
+  --quiet: light-dark(#55645c, #a3b3aa);
+  --line: light-dark(#d5ded9, #324039);
+  --leaf: light-dark(#12693f, #7fd6a5);
+  --on-leaf: light-dark(#ffffff, #0c2115);
+  --leaf-soft: light-dark(#ddeee4, #213a2d);
+  --alert: light-dark(#a92318, #ffa197);
+  --notice: light-dark(#fdf1d3, #3a3018);
+  color: var(--text);
+  background: var(--page);
   font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
-main {
-  max-width: 36rem;
-  margin: 0 auto;
-  padding: 3rem 1.25rem;
+* {
+  box-sizing: border-box;
 }
 
+body,
 h1,
 h2,
-p {
-  margin: 0 0 0.5rem;
-}
-
-h2 {
-  font-size: 1rem;
-}
-
-button {
-  min-height: 2.75rem;
-  margin: 1rem 0;
-  padding: 0 1.25rem;
-  font: inherit;
-  cursor: pointer;
-}
-
-ul {
+h3,
+p,
+ul,
+ol,
+pre {
   margin: 0;
+}
+
+ul,
+ol {
   padding: 0;
   list-style: none;
 }
 
-li {
-  padding: 1rem 0;
-  border-top: 1px solid light-dark(#ddd, #444);
+h1 {
+  font-size: 1.25rem;
 }
 
-.row {
-  display: flex;
-  justify-content: space-between;
+h2 {
+  font-size: 1.05rem;
+}
+
+button,
+input,
+select {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover:enabled {
+  border-color: var(--leaf);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--leaf);
+  outline-offset: 2px;
+}
+
+.primary {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--on-leaf);
+  font-weight: 600;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--leaf);
+  text-align: left;
+  text-decoration: underline;
+}
+
+.hint {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.error {
+  color: var(--alert);
+}
+
+.price {
+  font-variant-numeric: tabular-nums;
+}
+
+.page-message {
+  padding: 2rem;
+}
+
+/* Forms */
+
+form,
+.stack {
+  display: grid;
   gap: 1rem;
 }
 
-.passed {
-  color: light-dark(#17693a, #6fd597);
+label {
+  display: grid;
+  gap: 0.3rem;
 }
 
-.failed {
-  color: light-dark(#b3261e, #ff9c94);
+input,
+select {
+  width: 100%;
+  min-width: 0;
 }
 
-.detail {
-  color: light-dark(#555, #b5b5b5);
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 0.3rem;
+  padding: 0;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+}
+
+.choice:has(:checked) {
+  border-color: var(--leaf);
+  background: var(--leaf-soft);
+}
+
+.choice input {
+  width: 1.1rem;
+  min-height: 0;
+  height: 1.1rem;
+  accent-color: var(--leaf);
+}
+
+.copy {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.sign-in {
+  display: grid;
+  gap: 1rem;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+}
+
+.sign-in h1 {
+  font-size: 2rem;
+}
+
+.sign-in form {
+  margin-top: 1rem;
+}
+
+/* Page */
+
+.app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.app > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+nav button {
+  border-color: transparent;
+}
+
+.cart-toggle {
+  display: none;
+}
+
+.app > main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22rem;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+
+aside {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  overflow-y: auto;
+}
+
+.panel {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--page);
+  color: inherit;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+/* Chat */
+
+.chat {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.log {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  overflow-y: auto;
+  padding: 0.25rem;
+}
+
+.ideas {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  margin: auto 0;
+}
+
+.ideas h2 {
+  font-size: 1.6rem;
+}
+
+article {
+  display: grid;
+  gap: 0.6rem;
+  max-width: min(100%, 38rem);
+}
+
+article.user {
+  align-self: flex-end;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.75rem;
+  background: var(--leaf-soft);
+}
+
+.text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.composer {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+
+.tool {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+
+.tool summary {
+  padding: 0.2rem 0;
+  cursor: pointer;
+}
+
+.tool code {
+  margin-left: 0.5rem;
+}
+
+.tool h3 {
+  margin: 0.4rem 0 0.2rem;
+  font-size: inherit;
+}
+
+.tool pre {
+  max-height: 16rem;
+  overflow: auto;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ok {
+  color: var(--leaf);
+}
+
+.refused {
+  color: var(--alert);
+}
+
+.dishes {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.dishes li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.6rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+
+.dishes .hint {
+  grid-column: 2 / -1;
+}
+
+/* The square-and-dot mark used on food packets in India. */
+.mark {
+  --mark: light-dark(#0b7a3b, #4fc583);
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--mark);
+  background: radial-gradient(circle, var(--mark) 45%, transparent 50%);
+}
+
+.mark.egg {
+  --mark: light-dark(#b07d00, #e9bd4a);
+}
+
+.mark.nonveg {
+  --mark: light-dark(#8f2f14, #e98a6c);
+}
+
+/* Cart and order */
+
+.lines {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+}
+
+.quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.quantity button {
+  width: 2.75rem;
+  padding: 0;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.notice {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  border-radius: 0.5rem;
+  background: var(--notice);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.steps li {
+  position: relative;
+  padding: 0 0 0.75rem 1.5rem;
+  color: var(--quiet);
+}
+
+.steps li::before {
+  content: "";
+  position: absolute;
+  top: 0.35rem;
+  left: 0;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 1.15rem;
+  bottom: -0.25rem;
+  left: 0.29rem;
+  width: 2px;
+  background: var(--line);
+}
+
+.steps .reached {
+  color: inherit;
+}
+
+.steps .reached::before {
+  border-color: var(--leaf);
+  background: var(--leaf);
+}
+
+.steps [aria-current] {
+  font-weight: 600;
+}
+
+@media (max-width: 52rem) {
+  .cart-toggle {
+    display: block;
+    border-color: var(--line);
+  }
+
+  .app > header,
+  .app > main {
+    padding-inline: 0.9rem;
+  }
+
+  .app > main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app:not(.show-cart) aside,
+  .show-cart .chat {
+    display: none;
+  }
 }
