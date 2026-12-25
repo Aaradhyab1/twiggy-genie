@@ -2,7 +2,7 @@
 
 Order food by asking for it, from Twiggy's own web chat or from any AI assistant that supports the Model Context Protocol (MCP).
 
-> **Status:** accounts, search, carts, ordering and tracking work over MCP and the web API. The Genie chat works through the API, and its web page is next.
+> **Status:** accounts, search, carts, ordering and tracking work over MCP and the web API. The Genie chat works in the browser too.
 
 ## What it does
 
@@ -38,7 +38,7 @@ uv run --env-file .env python -m backend.db
 uv run --env-file .env uvicorn backend.main:app --port 8000
 ```
 
-Open http://localhost:8000 and select **Run the checks**. The API reference is at http://localhost:8000/docs.
+Open http://localhost:8000 and create an account. The API reference is at http://localhost:8000/docs.
 
 The chat also needs a free key from [Google AI Studio](https://aistudio.google.com/apikey), [Groq](https://console.groq.com/keys) or both, as `GEMINI_API_KEY` and `GROQ_API_KEY` in `.env`. Everything else works without them.
 
@@ -60,7 +60,7 @@ In Windows PowerShell:
 Invoke-RestMethod http://localhost:8000/api/eval/token -Method Post -ContentType "application/json" -Body '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
 ```
 
-Test tokens last 7 days. With a real account, `POST /api/tokens` makes one that lasts 30 days.
+Test tokens last 7 days. With a real account, select **Connect** in the web app for one that lasts 30 days.
 
 **Use it**, for example with the MCP Inspector:
 
@@ -100,16 +100,16 @@ The data in `data/` is the dataset supplied with the brief, unchanged. It never 
 
 | Feature | Status |
 | --- | --- |
-| App skeleton: `/mcp`, streaming and React page | Built |
 | Search and menus, with delivery times | Built |
 | Diet, allergen, budget and confirmation rules | Built |
-| Sign-up, login and profile | Built in the API; the web pages are planned |
+| Sign-up, login and profile | Built |
 | Carts, orders and tracking | Built |
 | Order lifecycle simulator | Built |
 | MCP server with all nine tools, and the test token endpoint | Built |
-| Genie chat with streaming, tool calls and a backup model | Built in the API; the web page is planned |
+| Genie chat with streaming, a tool trace and a backup model | Built |
+| Live cart, with a button to review and place the order | Built |
 | Eval script and results | Planned |
-| Live order updates | Built in the API; the web page is planned |
+| Live order updates | Built |
 | "Your usual" | Planned |
 | Hinglish, suggestions, voice and group orders | Planned |
 
@@ -121,5 +121,5 @@ Test logins and eval results will be added as each part works.
 | --- | --- | --- |
 | Product | Set the scope and feature priorities, and settled the budget rules | Analysed the dataset and drafted the product definition |
 | Stack | Chose Python, React, Neon and Vercel | Compared the options |
-| Code | Manage the repository and commits | Wrote and tested the backend, the MCP server and the chat agent |
+| Code | Manage the repository and commits | Wrote and tested the backend, the MCP server, the chat agent and the web pages |
 | Docs | Set what they should cover | Drafted the README and architecture document |
