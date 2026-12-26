@@ -108,7 +108,9 @@ The data in `data/` is the dataset supplied with the brief, unchanged. It never 
 
 ## Suggestions
 
-An empty chat shows three dishes for the time of day, in Indian time. Rain or a temperature of 33°C or more changes them. Someone who has ordered a dish at least twice also sees it as their usual. Every suggestion fits the user's diet, allergies and budget, and adding one doesn't need a model key.
+The opening screen lets you tap a cuisine, budget, spice level and delivery time, and shows dishes you can add straight to the cart. If nothing fits, it says so and shows the closest ones.
+
+Until you tap something, it shows three dishes for the time of day, in Indian time. Rain or a temperature of 33°C or more changes them. Someone who has ordered a dish at least twice also sees it as their usual. Every suggestion fits the user's diet, allergies and budget, and adding one doesn't need a model key.
 
 The weather comes from [Open-Meteo](https://open-meteo.com/), which is free and needs no key. If it doesn't answer within two seconds, the time of day is used alone.
 
@@ -139,6 +141,7 @@ No results are listed yet, because the script hasn't been run with a real model.
 | Eval script | Built; not yet run with a real model |
 | Live order updates | Built |
 | "Your usual" from past orders | Built |
+| Opening screen to tap a cuisine, budget, spice level and time | Built |
 | Suggestions by time of day and weather | Built |
 | Hinglish and Hindi | Genie is told to reply in the user's language, and a yes is understood in all three; not yet tried with a real model |
 | Voice ordering | Built, for browsers with speech recognition such as Chrome |
