@@ -95,6 +95,12 @@ sequenceDiagram
 
 `GET /api/orders/{id}/events` streams an order's status each time it changes, until it's delivered or cancelled.
 
+## Suggestions and voice
+
+`GET /api/suggestions` picks dishes with plain rules, not a model, so it is quick, free and testable. It looks for dishes that suit the hour and the weather through the same search as everything else, which already applies diet, allergens and budget. The weather is kept for half an hour for each city.
+
+Voice uses the browser's own speech recognition, which is free but missing from some browsers, where the button is hidden. A spoken message goes through the same chat, so the same yes is needed.
+
 ## Sign-in
 
 Passwords are hashed with Argon2. A token is a long random string, and only its SHA-256 hash is stored. The web page keeps its token in a cookie that scripts can't read, and MCP clients send theirs as a bearer token. There is no limit on login attempts yet.

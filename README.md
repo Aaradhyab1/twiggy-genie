@@ -4,6 +4,16 @@ Order food by asking for it, from Twiggy's own web chat or from any AI assistant
 
 > **Status:** accounts, search, carts, ordering and tracking work over MCP and the web API. The Genie chat works in the browser too.
 
+## Try it
+
+**Live:** https://twiggy-genie-omega-one.vercel.app
+
+| Test login | Password | Profile |
+| --- | --- | --- |
+| `demo@twiggy.example` | `dosa-for-two` | Vegetarian, allergic to peanuts, in Bengaluru, usual budget ₹500 |
+
+Everyone who uses this login shares one cart and one chat. Create your own account to start fresh.
+
 ## What it does
 
 - **Commerce API:** restaurants, menus, carts, orders and an order-status simulator, seeded with 120 restaurants and 3,000 dishes across six cities.
@@ -96,6 +106,24 @@ For the chat, add `GEMINI_API_KEY`, and `GROQ_API_KEY` as a backup, under the pr
 
 The data in `data/` is the dataset supplied with the brief, unchanged. It never changes while the app runs, so it ships with the code instead of living in the database.
 
+## Suggestions
+
+An empty chat shows three dishes for the time of day, in Indian time. Rain or a temperature of 33°C or more changes them. Someone who has ordered a dish at least twice also sees it as their usual. Every suggestion fits the user's diet, allergies and budget, and adding one doesn't need a model key.
+
+The weather comes from [Open-Meteo](https://open-meteo.com/), which is free and needs no key. If it doesn't answer within two seconds, the time of day is used alone.
+
+## Evals
+
+The eval script sends sample requests from `data/intents.json` to a running app, plays the user until the food is ordered, and checks the cart and the order against the dataset. It judges what Genie did, not how it worded the reply.
+
+```
+uv run python -m evals.run --url http://localhost:8000
+```
+
+It runs 28 of the 40 requests, with a pause after each message to stay inside the free limits. `--count 40` runs them all. The app needs a model key, but the script doesn't. It reports task success, constraint violations, tool calls, reply time and cost, and saves every conversation in `evals/results.json`.
+
+No results are listed yet, because the script hasn't been run with a real model.
+
 ## Feature status
 
 | Feature | Status |
@@ -108,12 +136,14 @@ The data in `data/` is the dataset supplied with the brief, unchanged. It never 
 | MCP server with all nine tools, and the test token endpoint | Built |
 | Genie chat with streaming, a tool trace and a backup model | Built |
 | Live cart, with a button to review and place the order | Built |
-| Eval script and results | Planned |
+| Eval script | Built; not yet run with a real model |
 | Live order updates | Built |
-| "Your usual" | Planned |
-| Hinglish, suggestions, voice and group orders | Planned |
-
-Test logins and eval results will be added as each part works.
+| "Your usual" from past orders | Built |
+| Suggestions by time of day and weather | Built |
+| Hinglish and Hindi | Genie is told to reply in the user's language, and a yes is understood in all three; not yet tried with a real model |
+| Voice ordering | Built, for browsers with speech recognition such as Chrome |
+| Group orders | Not built |
+| OAuth sign-in for MCP clients | Not built; bearer tokens work |
 
 ## AI usage log
 
@@ -121,5 +151,5 @@ Test logins and eval results will be added as each part works.
 | --- | --- | --- |
 | Product | Set the scope and feature priorities, and settled the budget rules | Analysed the dataset and drafted the product definition |
 | Stack | Chose Python, React, Neon and Vercel | Compared the options |
-| Code | Manage the repository and commits | Wrote and tested the backend, the MCP server, the chat agent and the web pages |
+| Code | Manage the repository and commits | Wrote and tested the backend, the MCP server, the chat agent, the web pages and the eval script |
 | Docs | Set what they should cover | Drafted the README and architecture document |
