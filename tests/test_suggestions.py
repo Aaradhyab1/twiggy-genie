@@ -5,7 +5,7 @@ import pytest
 
 from backend import accounts, suggestions
 from backend.accounts import Profile
-from backend.catalog import City
+from backend.catalog import RESTAURANTS, City, Cuisine
 from backend.suggestions import Weather
 
 MYSORE_DOSA = "D2114"
@@ -98,3 +98,25 @@ def test_the_usual_needs_a_second_order(client, weather, new_assistant):
 def test_suggestions_need_a_login(client):
     client.cookies.clear()
     assert client.get("/api/suggestions").status_code == 401
+
+
+def test_picking_by_tapping(user):
+    picks = suggestions.pick(user, Cuisine.SOUTH_INDIAN, max_price=300, min_spice=3)
+    assert picks.exact and picks.dishes
+    assert len({dish.restaurant_id for dish in picks.dishes}) == len(picks.dishes)
+    for dish in picks.dishes:
+        assert RESTAURANTS[dish.restaurant_id].cuisine == Cuisine.SOUTH_INDIAN
+        assert dish.veg_type == "veg" and "peanut" not in dish.allergens
+        assert dish.price <= 300 and dish.spice_level >= 3
+
+
+def test_nothing_fitting_shows_the_closest(user):
+    picks = suggestions.pick(user, max_price=1)
+    assert not picks.exact and picks.dishes
+
+
+def test_picking_needs_a_login_and_valid_choices(client, new_assistant):
+    client.cookies.clear()
+    assert client.get("/api/dishes").status_code == 401
+    headers = {"Authorization": f"Bearer {new_assistant().token}"}
+    assert client.get("/api/dishes?cuisine=Thai", headers=headers).status_code == 422

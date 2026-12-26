@@ -155,6 +155,19 @@ def get_suggestions(user: CurrentUser) -> suggestions.Suggestions:
     return suggestions.suggest(user)
 
 
+@router.get("/dishes")
+def pick_dishes(
+    user: CurrentUser,
+    cuisine: catalog.Cuisine | None = None,
+    max_price: Annotated[int | None, Query(ge=1)] = None,
+    max_eta_minutes: Annotated[int | None, Query(ge=1)] = None,
+    min_spice: Annotated[int, Query(ge=0, le=5)] = 0,
+    max_spice: Annotated[int, Query(ge=0, le=5)] = 5,
+) -> suggestions.Picks:
+    """Dishes the user can have that fit the choices tapped on the opening screen."""
+    return suggestions.pick(user, cuisine, max_price, max_eta_minutes, min_spice, max_spice)
+
+
 @router.get("/cart")
 def view_cart(user: CurrentUser) -> carts.Cart:
     return carts.view_cart(user.id)

@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from backend import catalog, orders
 from backend.accounts import User
-from backend.catalog import City, ClosestDish, SearchFilters
+from backend.catalog import City, ClosestDish, Cuisine, SearchFilters
 from backend.order_status import OrderStatus
 
 logger = logging.getLogger(__name__)
@@ -20,6 +20,7 @@ WEATHER_TIMEOUT_SECONDS = 2
 WEATHER_KEPT_SECONDS = 1800
 HOT_FROM_CELSIUS = 33
 HOW_MANY = 3
+PICKS_SHOWN = 6
 # One order of something doesn't make it a habit.
 USUAL_AFTER_ORDERS = 2
 
@@ -50,6 +51,12 @@ class Suggestions(BaseModel):
     title: str
     weather: Weather | None
     usual: SuggestedDish | None
+    dishes: list[SuggestedDish]
+
+
+class Picks(BaseModel):
+    exact: bool
+    """False when nothing fitted, and these only come close."""
     dishes: list[SuggestedDish]
 
 
@@ -104,6 +111,43 @@ def _find(name: str, user: User) -> SuggestedDish | None:
                     restaurant_name=restaurant.name,
                 )
     return None
+
+
+def pick(
+    user: User,
+    cuisine: Cuisine | None = None,
+    max_price: int | None = None,
+    max_eta_minutes: int | None = None,
+    min_spice: int = 0,
+    max_spice: int = 5,
+) -> Picks:
+    """One dish from each of the best restaurants that fit what the user tapped."""
+    results = catalog.search(
+        SearchFilters(
+            city=user.city,
+            cuisine=cuisine,
+            diet=user.diet,
+            exclude_allergens=user.allergens,
+            max_price=max_price,
+            max_eta_minutes=max_eta_minutes,
+            min_spice=min_spice,
+            max_spice=max_spice,
+            limit=PICKS_SHOWN,
+        ),
+        user.location,
+    )
+    if not results.restaurants:
+        close = [SuggestedDish(**dish.model_dump()) for dish in results.closest_dishes]
+        return Picks(exact=False, dishes=close)
+    dishes = [
+        SuggestedDish(
+            **restaurant.top_dishes[0].model_dump(),
+            restaurant_id=restaurant.id,
+            restaurant_name=restaurant.name,
+        )
+        for restaurant in results.restaurants
+    ]
+    return Picks(exact=True, dishes=dishes)
 
 
 def usual_dish(user: User) -> SuggestedDish | None:
