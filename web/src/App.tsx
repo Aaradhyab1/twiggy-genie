@@ -80,7 +80,7 @@ function Home({ user, onUser }: { user: User; onUser: (user: User | null) => voi
         <h1>Twiggy Genie</h1>
         <nav>
           <button className="cart-toggle" onClick={() => setShowCart(!showCart)}>
-            {showCart ? "Chat" : `Cart (${count})`}
+            {showCart ? "Back" : `Cart (${count})`}
           </button>
           <button onClick={() => setOpen("profile")}>Profile</button>
           <button onClick={() => setOpen("connect")}>Connect</button>
@@ -89,7 +89,13 @@ function Home({ user, onUser }: { user: User; onUser: (user: User | null) => voi
       </header>
 
       <main>
-        <Chat cart={cart} onCart={setCart} onEvent={follow} />
+        <Chat
+          user={user}
+          cart={cart}
+          onCart={setCart}
+          onEvent={follow}
+          onEditProfile={() => setOpen("profile")}
+        />
         <aside>
           {cart && (
             <CartPanel

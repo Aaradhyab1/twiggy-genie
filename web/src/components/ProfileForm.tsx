@@ -1,13 +1,13 @@
 import { type FormEvent, useState } from "react";
 import { api, type Diet, messageOf, type Profile, type User } from "../api";
 
-const DIETS: Record<Diet, string> = {
+export const DIETS: Record<Diet, string> = {
   veg: "Vegetarian",
   jain: "Jain",
   eggetarian: "Vegetarian, and eggs",
   nonveg: "Everything",
 };
-const ALLERGENS: Record<string, string> = {
+export const ALLERGENS: Record<string, string> = {
   dairy: "Dairy",
   egg: "Egg",
   gluten: "Gluten",

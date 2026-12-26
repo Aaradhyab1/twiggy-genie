@@ -1,26 +1,22 @@
-import { useEffect, useState } from "react";
-import { api, type Cart, messageOf, type Picks } from "../api";
+import { useEffect, useRef, useState } from "react";
+import { api, type Cart, messageOf, type Picks, type SuggestedDish } from "../api";
+import { Leaf, Plate } from "./Plate";
 import { DishList, Suggestions } from "./Suggestions";
 
-type Choice = Record<string, string>;
+// Each cuisine, with the dish that's drawn for it.
+const CUISINES = {
+  "South Indian": "Masala Dosa",
+  "North Indian": "Paneer Butter Masala",
+  Biryani: "Veg Dum Biryani",
+  "Street Food": "Pani Puri",
+  Chinese: "Veg Hakka Noodles",
+  Seafood: "Fish Fry",
+  Healthy: "Quinoa Salad",
+  Desserts: "Gulab Jamun",
+};
 
 // Each option holds the search filters it stands for.
-const GROUPS: { title: string; options: Record<string, Choice> }[] = [
-  {
-    title: "Cuisine",
-    options: Object.fromEntries(
-      [
-        "South Indian",
-        "North Indian",
-        "Biryani",
-        "Street Food",
-        "Chinese",
-        "Seafood",
-        "Healthy",
-        "Desserts",
-      ].map((cuisine) => [cuisine, { cuisine }]),
-    ),
-  },
+const GROUPS: { title: string; options: Record<string, Record<string, string>> }[] = [
   {
     title: "Price of a dish",
     options: {
@@ -44,11 +40,14 @@ const GROUPS: { title: string; options: Record<string, Choice> }[] = [
 ];
 
 export function Picker(cartProps: { cart: Cart | undefined; onCart: (cart: Cart) => void }) {
+  const [cuisine, setCuisine] = useState<string>();
   // The option chosen in each group, by title.
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [picks, setPicks] = useState<Picks>();
+  const [surprise, setSurprise] = useState<SuggestedDish>();
   const [error, setError] = useState("");
-  const anyChosen = Object.keys(chosen).length > 0;
+  const results = useRef<HTMLDivElement>(null);
+  const anyChosen = !!cuisine || Object.keys(chosen).length > 0;
 
   useEffect(() => {
     setError("");
@@ -56,25 +55,61 @@ export function Picker(cartProps: { cart: Cart | undefined; onCart: (cart: Cart)
       setPicks(undefined);
       return;
     }
+    setSurprise(undefined);
     const filters = GROUPS.map(({ title, options }) => options[chosen[title]]);
     let outdated = false;
-    api.pickDishes(Object.assign({}, ...filters)).then(
+    api.pickDishes(Object.assign(cuisine ? { cuisine } : {}, ...filters)).then(
       (found) => outdated || setPicks(found),
       (problem) => outdated || setError(messageOf(problem)),
     );
     return () => {
       outdated = true;
     };
-  }, [chosen, anyChosen]);
+  }, [cuisine, chosen, anyChosen]);
+
+  // The choices can fill a phone's screen, with the dishes out of sight below them.
+  useEffect(() => {
+    if (picks || surprise) results.current?.querySelector("h3")?.scrollIntoView({ block: "nearest" });
+  }, [picks, surprise]);
 
   function toggle(title: string, option: string) {
     const { [title]: current, ...others } = chosen;
     setChosen(current === option ? others : { ...others, [title]: option });
   }
 
+  function clear() {
+    setCuisine(undefined);
+    setChosen({});
+  }
+
+  async function surpriseMe() {
+    clear();
+    try {
+      const dish = await api.surprise();
+      setSurprise(dish ?? undefined);
+      setError(dish ? "" : "Nothing fits your profile right now. Try a higher usual budget.");
+    } catch (problem) {
+      setError(messageOf(problem));
+    }
+  }
+
   return (
     <>
-      <section className="picker" aria-label="Choose what you'd like">
+      <Leaf>
+        {Object.entries(CUISINES).map(([name, dish]) => (
+          <button
+            key={name}
+            className="serving"
+            aria-pressed={cuisine === name}
+            onClick={() => setCuisine(cuisine === name ? undefined : name)}
+          >
+            <Plate dish={dish} />
+            {name}
+          </button>
+        ))}
+      </Leaf>
+
+      <section className="picker" aria-label="Narrow it down">
         {GROUPS.map(({ title, options }) => (
           <div key={title} role="group" aria-label={title}>
             <h3>{title}</h3>
@@ -91,11 +126,16 @@ export function Picker(cartProps: { cart: Cart | undefined; onCart: (cart: Cart)
             </div>
           </div>
         ))}
-        {anyChosen && (
-          <button className="link" onClick={() => setChosen({})}>
-            Clear choices
+        <div className="actions">
+          <button className="surprise" onClick={surpriseMe}>
+            {surprise ? "Something else" : "Surprise me"}
           </button>
-        )}
+          {anyChosen && (
+            <button className="link" onClick={clear}>
+              Clear choices
+            </button>
+          )}
+        </div>
       </section>
 
       {error && (
@@ -103,19 +143,27 @@ export function Picker(cartProps: { cart: Cart | undefined; onCart: (cart: Cart)
           {error}
         </p>
       )}
-      {!anyChosen && <Suggestions {...cartProps} />}
-      {anyChosen && picks && (
-        <section className="suggestions" aria-live="polite">
-          <h3>
-            {picks.exact
-              ? "These fit, and suit your diet and allergies"
-              : picks.dishes.length
-                ? "Nothing fits all of that. These come closest"
-                : "Nothing fits. Try fewer choices"}
-          </h3>
-          <DishList dishes={picks.dishes} {...cartProps} />
-        </section>
-      )}
+      <div ref={results} className="results" aria-live="polite">
+        {surprise && !anyChosen && (
+          <section>
+            <h3>How about this?</h3>
+            <DishList dishes={[surprise]} {...cartProps} />
+          </section>
+        )}
+        {!surprise && !anyChosen && <Suggestions {...cartProps} />}
+        {anyChosen && picks && (
+          <section>
+            <h3>
+              {picks.exact
+                ? "These fit, and suit your diet and allergies"
+                : picks.dishes.length
+                  ? "Nothing fits all of that. These come closest"
+                  : "Nothing fits. Try fewer choices"}
+            </h3>
+            <DishList dishes={picks.dishes} {...cartProps} />
+          </section>
+        )}
+      </div>
     </>
   );
 }

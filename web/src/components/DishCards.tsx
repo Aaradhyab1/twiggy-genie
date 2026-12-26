@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { type Dish, type Message, rupees, type SearchResults } from "../api";
+import { Plate } from "./Plate";
 
 const MOST_CARDS = 3;
 const VEG_LABELS = { veg: "Vegetarian", egg: "Contains egg", nonveg: "Non-vegetarian" };
@@ -29,14 +30,25 @@ function mentionedDishes(message: Message): Found[] {
 export function DishCard({ dish, children }: { dish: Found; children?: ReactNode }) {
   return (
     <li>
-      <span className={`mark ${dish.veg_type}`} role="img" aria-label={VEG_LABELS[dish.veg_type]} />
-      <strong>{dish.name}</strong>
-      <span className="price">{rupees(dish.price)}</span>
-      <span className="hint">
-        {dish.restaurant} · rated {dish.rating} · {dish.eta_minutes} min · spice {dish.spice_level}{" "}
-        of 5
-      </span>
-      {children}
+      <Plate dish={dish.name} />
+      <div>
+        <h4>
+          <span
+            className={`mark ${dish.veg_type}`}
+            role="img"
+            aria-label={VEG_LABELS[dish.veg_type]}
+          />
+          {dish.name}
+        </h4>
+        <p className="hint">{dish.restaurant}</p>
+        <p className="facts">
+          <span className="price">{rupees(dish.price)}</span>
+          <span className="rating">★ {dish.rating}</span>
+          <span>{dish.eta_minutes} min</span>
+          <span>spice {dish.spice_level}/5</span>
+        </p>
+        {children}
+      </div>
     </li>
   );
 }

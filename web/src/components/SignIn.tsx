@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { api, messageOf, type User } from "../api";
+import { Leaf, Plate } from "./Plate";
 import { NEW_PROFILE, ProfileFields } from "./ProfileForm";
 
 export function SignIn({ onSignedIn }: { onSignedIn: (user: User) => void }) {
@@ -26,8 +27,15 @@ export function SignIn({ onSignedIn }: { onSignedIn: (user: User) => void }) {
 
   return (
     <main className="sign-in">
-      <h1>Twiggy Genie</h1>
-      <p>Say what you feel like eating. Genie finds it, fills the cart and orders when you say yes.</p>
+      <header>
+        <h1>Say what you feel like eating.</h1>
+        <p>Twiggy Genie finds it, fills the cart, and orders only when you say yes.</p>
+        <Leaf>
+          {["Masala Dosa", "Paneer Butter Masala", "Veg Dum Biryani", "Gulab Jamun"].map((dish) => (
+            <Plate key={dish} dish={dish} />
+          ))}
+        </Leaf>
+      </header>
 
       <form onSubmit={submit}>
         <h2>{isNew ? "Create your account" : "Log in"}</h2>
@@ -62,18 +70,17 @@ export function SignIn({ onSignedIn }: { onSignedIn: (user: User) => void }) {
         <button className="primary" disabled={sending}>
           {isNew ? "Create account" : "Log in"}
         </button>
+        <button
+          type="button"
+          className="link"
+          onClick={() => {
+            setIsNew(!isNew);
+            setError("");
+          }}
+        >
+          {isNew ? "I already have an account" : "I'm new here"}
+        </button>
       </form>
-
-      <button
-        type="button"
-        className="link"
-        onClick={() => {
-          setIsNew(!isNew);
-          setError("");
-        }}
-      >
-        {isNew ? "I already have an account" : "I'm new here"}
-      </button>
     </main>
   );
 }

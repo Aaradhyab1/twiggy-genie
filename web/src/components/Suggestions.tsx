@@ -61,7 +61,7 @@ export function Suggestions(cartProps: CartProps) {
 
   if (!found || !(found.usual || found.dishes.length)) return null;
   return (
-    <section className="suggestions">
+    <section>
       {found.usual && (
         <>
           <h3>Your usual from {found.usual.restaurant_name}?</h3>

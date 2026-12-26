@@ -146,6 +146,7 @@ export const api = {
   suggestions: () => request<Suggestions>("GET", "/suggestions"),
   pickDishes: (choices: Record<string, string>) =>
     request<Picks>("GET", `/dishes?${new URLSearchParams(choices)}`),
+  surprise: () => request<SuggestedDish | null>("GET", "/dishes/surprise"),
   addToCart: (dish_id: string, replace_cart: boolean) =>
     request<Cart>("POST", "/cart/items", { dish_id, replace_cart }),
   setQuantity: (dishId: string, quantity: number, order_limit?: number) =>

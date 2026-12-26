@@ -1,7 +1,17 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { api, type Cart, chat, type ChatEvent, type Message, messageOf } from "../api";
+import {
+  api,
+  type Cart,
+  chat,
+  type ChatEvent,
+  type Message,
+  messageOf,
+  rupees,
+  type User,
+} from "../api";
 import { DishCards } from "./DishCards";
 import { Picker } from "./Picker";
+import { ALLERGENS, DIETS } from "./ProfileForm";
 import { ToolTrace } from "./ToolTrace";
 import { canListen, listen, speak } from "../voice";
 
@@ -55,12 +65,14 @@ function RichText({ text }: { text: string }) {
 }
 
 type Props = {
+  user: User;
   cart: Cart | undefined;
   onCart: (cart: Cart) => void;
   onEvent: (event: ChatEvent, tool?: string) => void;
+  onEditProfile: () => void;
 };
 
-export function Chat({ cart, onCart, onEvent }: Props) {
+export function Chat({ user, cart, onCart, onEvent, onEditProfile }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -76,7 +88,7 @@ export function Chat({ cart, onCart, onEvent }: Props) {
   }, []);
 
   useEffect(() => {
-    log.current?.scrollTo({ top: picking ? 0 : log.current.scrollHeight });
+    log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [messages, picking]);
 
   async function send(text: string, spoken = false) {
@@ -128,26 +140,76 @@ export function Chat({ cart, onCart, onEvent }: Props) {
     send(draft);
   }
 
+  const composer = (
+    <form className="composer" onSubmit={submit}>
+      <input
+        aria-label="Message to Genie"
+        placeholder={picking ? "Kuch spicy, under ₹300…" : "Tell Genie what you want"}
+        maxLength={1000}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+      />
+      {canListen && (
+        <button type="button" disabled={busy || listening} onClick={talk}>
+          {listening ? "Listening…" : "Speak"}
+        </button>
+      )}
+      <button className="primary" disabled={busy || !draft.trim()}>
+        {picking ? "Ask Genie" : "Send"}
+      </button>
+    </form>
+  );
+  const problem = voiceError && (
+    <p className="error" role="alert">
+      {voiceError}
+    </p>
+  );
+  const links = messages.length > 0 && !busy && (
+    <div className="chat-links">
+      <button className="link" onClick={() => setBrowsing(!browsing)}>
+        {browsing ? "Back to chat" : "Browse dishes"}
+      </button>
+      <button className="link" onClick={startOver}>
+        Clear chat
+      </button>
+    </div>
+  );
+
+  if (picking) {
+    const avoids = user.allergens.map((allergen) => ALLERGENS[allergen].toLowerCase());
+    return (
+      <section className="opening" aria-label="Choose or ask Genie">
+        {links}
+        <h2>What do you feel like eating?</h2>
+        {composer}
+        {problem}
+        <p className="rules">
+          {DIETS[user.diet]}
+          {avoids.length > 0 && <>, no {avoids.join(", no ")}</>}
+          {user.budget && <>, usually up to {rupees(user.budget)}</>}, in {user.city}.{" "}
+          <button className="link" onClick={onEditProfile}>
+            Change
+          </button>
+        </p>
+        <Picker cart={cart} onCart={onCart} />
+        <section>
+          <h3>Or ask Genie, in English, Hinglish or Hindi</h3>
+          <div className="choices">
+            {IDEAS.map((idea) => (
+              <button key={idea} disabled={busy} onClick={() => send(idea)}>
+                {idea}
+              </button>
+            ))}
+          </div>
+        </section>
+      </section>
+    );
+  }
+
   return (
     <section className="chat" aria-label="Chat with Genie">
       <div className="log" role="log" aria-busy={busy} ref={log}>
-        {picking && (
-          <div className="opening">
-            <h2>What do you feel like eating?</h2>
-            <Picker cart={cart} onCart={onCart} />
-            <section>
-              <h3>Or ask Genie, in English, Hinglish or Hindi</h3>
-              <div className="choices">
-                {IDEAS.map((idea) => (
-                  <button key={idea} disabled={busy} onClick={() => send(idea)}>
-                    {idea}
-                  </button>
-                ))}
-              </div>
-            </section>
-          </div>
-        )}
-        {(picking ? [] : messages).map((message, index) => (
+        {messages.map((message, index) => (
           <article key={index} className={message.role}>
             {message.tools.map((call) => (
               <ToolTrace key={call.id} call={call} />
@@ -165,39 +227,9 @@ export function Chat({ cart, onCart, onEvent }: Props) {
           </button>
         )}
       </div>
-
-      <form className="composer" onSubmit={submit}>
-        <input
-          aria-label="Message to Genie"
-          placeholder="Tell Genie what you want"
-          maxLength={1000}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        {canListen && (
-          <button type="button" disabled={busy || listening} onClick={talk}>
-            {listening ? "Listening…" : "Speak"}
-          </button>
-        )}
-        <button className="primary" disabled={busy || !draft.trim()}>
-          Send
-        </button>
-      </form>
-      {voiceError && (
-        <p className="error" role="alert">
-          {voiceError}
-        </p>
-      )}
-      {messages.length > 0 && !busy && (
-        <div className="chat-links">
-          <button className="link" onClick={() => setBrowsing(!browsing)}>
-            {browsing ? "Back to chat" : "Browse dishes"}
-          </button>
-          <button className="link" onClick={startOver}>
-            Clear chat
-          </button>
-        </div>
-      )}
+      {composer}
+      {problem}
+      {links}
     </section>
   );
 }

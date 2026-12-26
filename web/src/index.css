@@ -1,18 +1,22 @@
 :root {
   color-scheme: light dark;
-  --page: light-dark(#f2f5f3, #101613);
-  --surface: light-dark(#ffffff, #19211d);
-  --text: light-dark(#17211c, #e8efeb);
-  --quiet: light-dark(#55645c, #a3b3aa);
-  --line: light-dark(#d5ded9, #324039);
-  --leaf: light-dark(#12693f, #7fd6a5);
+  --page: light-dark(#ffc93c, #0f2319);
+  --surface: light-dark(#ffffff, #193226);
+  --text: light-dark(#10291c, #f3efdd);
+  --heading: light-dark(#0c3a24, #ffd05a);
+  --quiet: light-dark(#4d6156, #b3c4b9);
+  --line: light-dark(#d3ddd6, #38574a);
+  --leaf: light-dark(#14633a, #8ddb9f);
   --on-leaf: light-dark(#ffffff, #0c2115);
-  --leaf-soft: light-dark(#ddeee4, #213a2d);
-  --alert: light-dark(#a92318, #ffa197);
-  --notice: light-dark(#fdf1d3, #3a3018);
+  --leaf-soft: light-dark(#dff2e2, #265340);
+  --pink: light-dark(#b8124f, #ff9dbd);
+  --on-pink: light-dark(#ffffff, #3b0719);
+  --alert: light-dark(#a01c12, #ffac9f);
+  --notice: light-dark(#fff0c2, #4a3c14);
   color: var(--text);
   background: var(--page);
-  font-family: system-ui, sans-serif;
+  /* Baloo 2 also has Devanagari letters, for replies in Hindi. */
+  font-family: "Anek Latin Variable", "Baloo 2 Variable", system-ui, sans-serif;
   line-height: 1.45;
 }
 
@@ -24,6 +28,7 @@ body,
 h1,
 h2,
 h3,
+h4,
 p,
 ul,
 ol,
@@ -37,11 +42,28 @@ ol {
   list-style: none;
 }
 
+h1,
+h2,
+h3,
+h4 {
+  color: var(--heading);
+  font-family: "Baloo 2 Variable", system-ui, sans-serif;
+  line-height: 1.15;
+}
+
 h1 {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
 }
 
 h2 {
+  font-size: 1.35rem;
+}
+
+h3 {
+  font-size: 1.15rem;
+}
+
+h4 {
   font-size: 1.05rem;
 }
 
@@ -49,15 +71,16 @@ button,
 input,
 select {
   min-height: 2.75rem;
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
+  padding: 0.4rem 0.9rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.7rem;
   background: var(--surface);
-  color: inherit;
+  color: var(--text);
   font: inherit;
 }
 
 button {
+  font-weight: 550;
   cursor: pointer;
 }
 
@@ -66,12 +89,18 @@ button:hover:enabled {
 }
 
 button:disabled {
-  opacity: 0.55;
+  opacity: 0.6;
   cursor: default;
 }
 
+button[aria-pressed="true"] {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
 :focus-visible {
-  outline: 2px solid var(--leaf);
+  outline: 3px solid var(--pink);
   outline-offset: 2px;
 }
 
@@ -79,21 +108,34 @@ button:disabled {
   border-color: var(--leaf);
   background: var(--leaf);
   color: var(--on-leaf);
-  font-weight: 600;
+  font-weight: 650;
+}
+
+.surprise {
+  border-color: var(--pink);
+  background: var(--pink);
+  color: var(--on-pink);
+  font-weight: 650;
 }
 
 .link {
+  min-height: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--leaf);
+  color: light-dark(#0c4a2b, #9be3ac);
   text-align: left;
   text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+a {
+  color: inherit;
 }
 
 .hint {
   color: var(--quiet);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
 }
 
 .error {
@@ -142,6 +184,9 @@ legend {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+fieldset .choices {
   margin-bottom: 0.4rem;
 }
 
@@ -151,9 +196,8 @@ legend {
   gap: 0.5rem;
   min-height: 2.75rem;
   padding: 0 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 0.7rem;
 }
 
 .choice:has(:checked) {
@@ -175,18 +219,35 @@ legend {
 
 .sign-in {
   display: grid;
-  gap: 1rem;
-  max-width: 28rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: 2rem 4rem;
+  max-width: 66rem;
   margin: 0 auto;
-  padding: 3rem 1.25rem;
+  padding: clamp(1.5rem, 7vw, 5rem) 1.25rem;
+}
+
+.sign-in header {
+  display: grid;
+  gap: 1rem;
+  font-size: 1.15rem;
 }
 
 .sign-in h1 {
-  font-size: 2rem;
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-weight: 750;
+  line-height: 1;
+}
+
+.sign-in form,
+.panel,
+.chat {
+  border-radius: 1.1rem;
+  background: var(--surface);
 }
 
 .sign-in form {
-  margin-top: 1rem;
+  padding: 1.4rem;
 }
 
 /* Page */
@@ -202,20 +263,21 @@ legend {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
-  padding: 0.6rem 1.25rem;
-  border-bottom: 1px solid var(--line);
-  background: var(--surface);
+  gap: 0.25rem 1rem;
+  width: 100%;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 0.6rem 1.25rem 0;
 }
 
 nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: 0.15rem;
 }
 
 nav button {
   border-color: transparent;
+  background: none;
 }
 
 .cart-toggle {
@@ -225,11 +287,11 @@ nav button {
 .app > main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 22rem;
-  gap: 1.25rem;
+  gap: 1.5rem;
   width: 100%;
-  max-width: 72rem;
+  max-width: 78rem;
   margin: 0 auto;
-  padding: 1.25rem;
+  padding: 0.75rem 1.25rem 1.25rem;
 }
 
 aside {
@@ -242,23 +304,20 @@ aside {
 .panel {
   display: grid;
   gap: 0.75rem;
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: var(--surface);
+  padding: 1.1rem;
 }
 
 dialog {
   width: min(30rem, calc(100vw - 2rem));
   padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: var(--page);
+  border: 0;
+  border-radius: 1.1rem;
+  background: var(--surface);
   color: inherit;
 }
 
 dialog::backdrop {
-  background: rgb(0 0 0 / 45%);
+  background: rgb(4 24 14 / 60%);
 }
 
 dialog header {
@@ -268,13 +327,133 @@ dialog header {
   margin-bottom: 1rem;
 }
 
+/* Opening screen */
+
+.opening {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1rem;
+  overflow-y: auto;
+  /* Leaves room for focus outlines. */
+  margin: -5px;
+  padding: 5px;
+}
+
+.opening h2 {
+  font-size: clamp(1.9rem, 4.4vw, 3.4rem);
+  font-weight: 750;
+  line-height: 1;
+}
+
+.opening h3 {
+  margin-bottom: 0.5rem;
+}
+
+.opening section + section {
+  margin-top: 0.5rem;
+}
+
+.opening .composer input {
+  min-height: 3.4rem;
+  font-size: 1.15rem;
+}
+
+.opening .composer button {
+  min-height: 3.4rem;
+}
+
+.results h3 {
+  scroll-margin-bottom: 12rem;
+}
+
+.opening .hint {
+  margin-top: 0.5rem;
+}
+
+.leaf {
+  position: relative;
+}
+
+.leaf > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.servings {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 0.9rem 0.5rem;
+  padding: 0.8rem 1rem 0.8rem 2.5rem;
+}
+
+.serving {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  font-family: "Baloo 2 Variable", system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+.serving .plate {
+  width: min(100%, 5.4rem);
+  border-radius: 50%;
+}
+
+.serving:hover .plate {
+  outline: 3px solid #a6d86f;
+}
+
+.serving[aria-pressed="true"] {
+  background: none;
+  color: #ffd65c;
+}
+
+.serving[aria-pressed="true"] .plate {
+  outline: 5px solid #ffc93c;
+}
+
+.leaf :focus-visible {
+  outline-color: #ffffff;
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.9rem 1.2rem;
+}
+
+.picker h3 {
+  font-size: 1rem;
+}
+
+.picker .choices {
+  gap: 0.35rem;
+}
+
+.picker .choices button {
+  padding-inline: 0.7rem;
+}
+
 /* Chat */
 
 .chat {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
-  gap: 0.5rem;
+  gap: 0.6rem;
   min-height: 0;
+  padding: 1rem;
 }
 
 .log {
@@ -284,53 +463,6 @@ dialog header {
   gap: 1rem;
   overflow-y: auto;
   padding: 0.25rem;
-}
-
-.opening {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-  width: 100%;
-}
-
-.opening h2 {
-  font-size: 1.6rem;
-}
-
-.opening h3 {
-  margin-bottom: 0.4rem;
-  font-size: 1rem;
-}
-
-.opening .choices {
-  margin: 0;
-}
-
-.picker {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.6rem;
-  padding: 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: var(--surface);
-}
-
-/* One swipeable line for each group keeps the dishes in view on a phone. */
-.picker .choices {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  padding: 3px;
-}
-
-.picker .choices button {
-  flex-shrink: 0;
-}
-
-.picker [aria-pressed="true"] {
-  border-color: var(--leaf);
-  background: var(--leaf-soft);
-  font-weight: 600;
 }
 
 .chat-links {
@@ -347,7 +479,7 @@ article {
 article.user {
   align-self: flex-end;
   padding: 0.6rem 0.9rem;
-  border-radius: 0.75rem;
+  border-radius: 1rem 1rem 0.2rem 1rem;
   background: var(--leaf-soft);
 }
 
@@ -361,9 +493,13 @@ article.user {
   gap: 0.5rem;
 }
 
+.composer button {
+  flex-shrink: 0;
+}
+
 .tool {
   color: var(--quiet);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
 }
 
 .tool summary {
@@ -377,6 +513,7 @@ article.user {
 
 .tool h3 {
   margin: 0.4rem 0 0.2rem;
+  color: inherit;
   font-size: inherit;
 }
 
@@ -384,9 +521,8 @@ article.user {
   max-height: 16rem;
   overflow: auto;
   padding: 0.6rem;
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line);
   border-radius: 0.5rem;
-  background: var(--surface);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -399,52 +535,66 @@ article.user {
   color: var(--alert);
 }
 
+/* Dishes */
+
 .dishes {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.75rem;
+}
+
+.dishes.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
 }
 
 .dishes li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0 0.6rem;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid var(--line);
-  border-radius: 0.6rem;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.9rem;
+  padding: 0.9rem;
+  border-radius: 1.1rem;
   background: var(--surface);
 }
 
+.chat .dishes li {
+  border: 1.5px solid var(--line);
+}
+
+.dishes li button {
+  margin-top: 0.6rem;
+}
+
 .dishes .hint {
-  grid-column: 2 / -1;
+  margin: 0;
 }
 
-.dishes button {
-  grid-column: 2 / -1;
-  justify-self: start;
-  margin-top: 0.5rem;
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.7rem;
+  font-size: 0.95rem;
 }
 
-.suggestions {
-  display: grid;
-  gap: 0.6rem;
+.facts .price {
+  font-size: 1.2rem;
+  font-weight: 700;
 }
 
-.dishes.grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-}
-
-.dishes.grid li {
-  align-content: start;
+.rating {
+  color: var(--leaf);
+  font-weight: 650;
 }
 
 /* The square-and-dot mark used on food packets in India. */
 .mark {
   --mark: light-dark(#0b7a3b, #4fc583);
-  width: 1rem;
-  height: 1rem;
+  display: inline-block;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-right: 0.4rem;
   border: 2px solid var(--mark);
   background: radial-gradient(circle, var(--mark) 45%, transparent 50%);
+  vertical-align: -0.1rem;
 }
 
 .mark.egg {
@@ -483,22 +633,24 @@ article.user {
   display: flex;
   justify-content: space-between;
   padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
-  font-weight: 600;
+  border-top: 1.5px solid var(--line);
+  font-size: 1.15rem;
+  font-weight: 700;
 }
 
 .notice {
   display: grid;
   gap: 0.6rem;
   padding: 0.8rem;
-  border-radius: 0.5rem;
+  border-radius: 0.7rem;
   background: var(--notice);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.5rem 1rem;
 }
 
 .steps li {
@@ -510,7 +662,7 @@ article.user {
 .steps li::before {
   content: "";
   position: absolute;
-  top: 0.35rem;
+  top: 0.3rem;
   left: 0;
   width: 0.7rem;
   height: 0.7rem;
@@ -522,8 +674,8 @@ article.user {
 .steps li:not(:last-child)::after {
   content: "";
   position: absolute;
-  top: 1.15rem;
-  bottom: -0.25rem;
+  top: 1.1rem;
+  bottom: -0.2rem;
   left: 0.29rem;
   width: 2px;
   background: var(--line);
@@ -539,38 +691,19 @@ article.user {
 }
 
 .steps [aria-current] {
-  font-weight: 600;
+  font-weight: 650;
 }
 
-@media (min-width: 52.01rem) {
-  .picker {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem 1.5rem;
-  }
-
-  .picker .choices {
-    flex-wrap: wrap;
-  }
-}
-
-@media (max-width: 52rem) {
+@media (prefers-reduced-motion: no-preference) {
   .opening {
-    gap: 0.8rem;
+    scroll-behavior: smooth;
   }
+}
 
-  .opening h2 {
-    font-size: 1.25rem;
-  }
-
-  .picker h3 {
-    margin: 0;
-    font-size: 0.875rem;
-  }
-
+@media (max-width: 56rem) {
   .cart-toggle {
     display: block;
-    border-color: var(--line);
+    background: var(--surface);
   }
 
   .app > header,
@@ -583,7 +716,51 @@ article.user {
   }
 
   .app:not(.show-cart) aside,
-  .show-cart .chat {
+  .show-cart .chat,
+  .show-cart .opening {
     display: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  nav button {
+    padding-inline: 0.6rem;
+  }
+
+  .opening .composer {
+    flex-wrap: wrap;
+  }
+
+  .opening .composer input {
+    flex-basis: 100%;
+  }
+
+  .opening .composer button {
+    flex: 1;
+    min-height: 2.75rem;
+  }
+
+  .servings {
+    gap: 0.6rem 0.1rem;
+    padding: 0.6rem 0.3rem 0.6rem 0.9rem;
+  }
+
+  .serving {
+    font-size: 0.9rem;
+  }
+
+  /* One swipeable line for each group keeps the dishes in view. */
+  .picker > div {
+    width: 100%;
+  }
+
+  .picker .choices {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 3px;
+  }
+
+  .picker .choices button {
+    flex-shrink: 0;
   }
 }
