@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { api, type Cart, chat, type ChatEvent, type Message, messageOf } from "../api";
 import { DishCards } from "./DishCards";
-import { Suggestions } from "./Suggestions";
+import { Picker } from "./Picker";
 import { ToolTrace } from "./ToolTrace";
 import { canListen, listen, speak } from "../voice";
 
@@ -65,21 +65,24 @@ export function Chat({ cart, onCart, onEvent }: Props) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const log = useRef<HTMLDivElement>(null);
-  const waitingForYes = !busy && !!cart?.items.length && yesButton(messages.at(-1));
+  const picking = !messages.length || browsing;
+  const waitingForYes = !busy && !picking && !!cart?.items.length && yesButton(messages.at(-1));
 
   useEffect(() => {
     api.messages().then(setMessages, () => {});
   }, []);
 
   useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [messages]);
+    log.current?.scrollTo({ top: picking ? 0 : log.current.scrollHeight });
+  }, [messages, picking]);
 
   async function send(text: string, spoken = false) {
     if (!text.trim() || busy) return;
     setDraft("");
+    setBrowsing(false);
     setBusy(true);
     let reply: Message = { role: "assistant", text: "", tools: [] };
     const show = (event: ChatEvent) => {
@@ -117,6 +120,7 @@ export function Chat({ cart, onCart, onEvent }: Props) {
   async function startOver() {
     await api.clearChat();
     setMessages([]);
+    setBrowsing(false);
   }
 
   function submit(event: FormEvent) {
@@ -127,19 +131,23 @@ export function Chat({ cart, onCart, onEvent }: Props) {
   return (
     <section className="chat" aria-label="Chat with Genie">
       <div className="log" role="log" aria-busy={busy} ref={log}>
-        {!messages.length && (
-          <div className="ideas">
+        {picking && (
+          <div className="opening">
             <h2>What do you feel like eating?</h2>
-            <p>Write in English, Hinglish or Hindi.</p>
-            {IDEAS.map((idea) => (
-              <button key={idea} onClick={() => send(idea)}>
-                {idea}
-              </button>
-            ))}
-            <Suggestions cart={cart} onCart={onCart} />
+            <Picker cart={cart} onCart={onCart} />
+            <section>
+              <h3>Or ask Genie, in English, Hinglish or Hindi</h3>
+              <div className="choices">
+                {IDEAS.map((idea) => (
+                  <button key={idea} disabled={busy} onClick={() => send(idea)}>
+                    {idea}
+                  </button>
+                ))}
+              </div>
+            </section>
           </div>
         )}
-        {messages.map((message, index) => (
+        {(picking ? [] : messages).map((message, index) => (
           <article key={index} className={message.role}>
             {message.tools.map((call) => (
               <ToolTrace key={call.id} call={call} />
@@ -181,9 +189,14 @@ export function Chat({ cart, onCart, onEvent }: Props) {
         </p>
       )}
       {messages.length > 0 && !busy && (
-        <button className="link" onClick={startOver}>
-          Clear chat
-        </button>
+        <div className="chat-links">
+          <button className="link" onClick={() => setBrowsing(!browsing)}>
+            {browsing ? "Back to chat" : "Browse dishes"}
+          </button>
+          <button className="link" onClick={startOver}>
+            Clear chat
+          </button>
+        </div>
       )}
     </section>
   );

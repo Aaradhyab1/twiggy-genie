@@ -55,7 +55,7 @@ export function CartPanel({ cart, onCart, onOrder }: Props) {
     return (
       <section className="panel">
         <h2>Cart</h2>
-        <p className="hint">Nothing here yet. Ask Genie for something you like.</p>
+        <p className="hint">Nothing here yet. Tap a dish or ask Genie for one.</p>
       </section>
     );
   }

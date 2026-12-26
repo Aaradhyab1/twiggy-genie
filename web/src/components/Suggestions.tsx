@@ -8,16 +8,10 @@ import {
 } from "../api";
 import { DishCard } from "./DishCards";
 
-type Props = { cart: Cart | undefined; onCart: (cart: Cart) => void };
+type CartProps = { cart: Cart | undefined; onCart: (cart: Cart) => void };
 
-export function Suggestions({ cart, onCart }: Props) {
-  const [found, setFound] = useState<Found>();
+export function DishList({ dishes, cart, onCart }: CartProps & { dishes: SuggestedDish[] }) {
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    // The page is fine without these, so a failure isn't shown.
-    api.suggestions().then(setFound, () => {});
-  }, []);
 
   async function add(dish: SuggestedDish, replaceCart: boolean) {
     try {
@@ -28,34 +22,54 @@ export function Suggestions({ cart, onCart }: Props) {
     }
   }
 
-  function card(dish: SuggestedDish) {
-    // An order comes from one restaurant.
-    const replaces = !!cart?.restaurant && cart.restaurant.id !== dish.restaurant_id;
-    return (
-      <DishCard key={dish.id} dish={{ ...dish, restaurant: dish.restaurant_name }}>
-        <button onClick={() => add(dish, replaces)}>
-          {replaces ? "Empty the cart and add this" : "Add to cart"}
-        </button>
-      </DishCard>
-    );
-  }
+  return (
+    <>
+      <ul className="dishes grid">
+        {dishes.map((dish) => {
+          // An order comes from one restaurant.
+          const replaces = !!cart?.restaurant && cart.restaurant.id !== dish.restaurant_id;
+          const inCart = cart?.items.find((item) => item.dish_id === dish.id)?.quantity;
+          return (
+            <DishCard key={dish.id} dish={{ ...dish, restaurant: dish.restaurant_name }}>
+              <button onClick={() => add(dish, replaces)}>
+                {replaces
+                  ? "Empty the cart and add this"
+                  : inCart
+                    ? `Add another (${inCart} in cart)`
+                    : "Add to cart"}
+              </button>
+            </DishCard>
+          );
+        })}
+      </ul>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function Suggestions(cartProps: CartProps) {
+  const [found, setFound] = useState<Found>();
+
+  useEffect(() => {
+    // The page is fine without these, so a failure isn't shown.
+    api.suggestions().then(setFound, () => {});
+  }, []);
 
   if (!found || !(found.usual || found.dishes.length)) return null;
   return (
     <section className="suggestions">
       {found.usual && (
         <>
-          <h2>Your usual from {found.usual.restaurant_name}?</h2>
-          <ul className="dishes">{card(found.usual)}</ul>
+          <h3>Your usual from {found.usual.restaurant_name}?</h3>
+          <DishList dishes={[found.usual]} {...cartProps} />
         </>
       )}
-      <h2>{found.title}</h2>
-      <ul className="dishes">{found.dishes.map(card)}</ul>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
+      <h3>{found.title}</h3>
+      <DishList dishes={found.dishes} {...cartProps} />
       {found.weather && (
         <p className="hint">
           Weather data by <a href="https://open-meteo.com/">Open-Meteo</a>

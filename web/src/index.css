@@ -286,15 +286,56 @@ dialog header {
   padding: 0.25rem;
 }
 
-.ideas {
+.opening {
   display: grid;
-  justify-items: start;
-  gap: 0.6rem;
-  margin: auto 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  width: 100%;
 }
 
-.ideas > h2 {
+.opening h2 {
   font-size: 1.6rem;
+}
+
+.opening h3 {
+  margin-bottom: 0.4rem;
+  font-size: 1rem;
+}
+
+.opening .choices {
+  margin: 0;
+}
+
+.picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+/* One swipeable line for each group keeps the dishes in view on a phone. */
+.picker .choices {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 3px;
+}
+
+.picker .choices button {
+  flex-shrink: 0;
+}
+
+.picker [aria-pressed="true"] {
+  border-color: var(--leaf);
+  background: var(--leaf-soft);
+  font-weight: 600;
+}
+
+.chat-links {
+  display: flex;
+  gap: 1.25rem;
 }
 
 article {
@@ -387,12 +428,14 @@ article.user {
 .suggestions {
   display: grid;
   gap: 0.6rem;
-  width: min(100%, 38rem);
-  margin-top: 1.25rem;
 }
 
-.suggestions h2 {
-  font-size: 1.05rem;
+.dishes.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+
+.dishes.grid li {
+  align-content: start;
 }
 
 /* The square-and-dot mark used on food packets in India. */
@@ -499,7 +542,32 @@ article.user {
   font-weight: 600;
 }
 
+@media (min-width: 52.01rem) {
+  .picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+  }
+
+  .picker .choices {
+    flex-wrap: wrap;
+  }
+}
+
 @media (max-width: 52rem) {
+  .opening {
+    gap: 0.8rem;
+  }
+
+  .opening h2 {
+    font-size: 1.25rem;
+  }
+
+  .picker h3 {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
   .cart-toggle {
     display: block;
     border-color: var(--line);

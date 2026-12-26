@@ -72,6 +72,9 @@ export type Suggestions = {
   dishes: SuggestedDish[];
 };
 
+// `exact` is false when nothing fitted and these only come close.
+export type Picks = { exact: boolean; dishes: SuggestedDish[] };
+
 export type SearchResults = {
   restaurants: { name: string; top_dishes: Dish[] }[];
   closest_dishes: (Dish & { restaurant_name: string })[];
@@ -141,6 +144,8 @@ export const api = {
 
   cart: () => request<Cart>("GET", "/cart"),
   suggestions: () => request<Suggestions>("GET", "/suggestions"),
+  pickDishes: (choices: Record<string, string>) =>
+    request<Picks>("GET", `/dishes?${new URLSearchParams(choices)}`),
   addToCart: (dish_id: string, replace_cart: boolean) =>
     request<Cart>("POST", "/cart/items", { dish_id, replace_cart }),
   setQuantity: (dishId: string, quantity: number, order_limit?: number) =>
