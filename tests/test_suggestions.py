@@ -115,6 +115,22 @@ def test_nothing_fitting_shows_the_closest(user):
     assert not picks.exact and picks.dishes
 
 
+def test_a_surprise_still_follows_the_rules(client, new_assistant):
+    jain = new_assistant(diet="jain", allergens=["dairy", "peanut"], budget=250)
+    headers = {"Authorization": f"Bearer {jain.token}"}
+    names = set()
+    for _ in range(30):
+        dish = client.get("/api/dishes/surprise", headers=headers).json()
+        assert dish["jain_friendly"] and dish["price"] <= 250
+        assert not {"dairy", "peanut"} & {*dish["allergens"]}
+        names.add(dish["id"])
+    assert len(names) > 1
+
+    broke = new_assistant(budget=1)
+    headers = {"Authorization": f"Bearer {broke.token}"}
+    assert client.get("/api/dishes/surprise", headers=headers).json() is None
+
+
 def test_picking_needs_a_login_and_valid_choices(client, new_assistant):
     client.cookies.clear()
     assert client.get("/api/dishes").status_code == 401

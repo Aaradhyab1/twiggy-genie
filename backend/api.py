@@ -155,6 +155,12 @@ def get_suggestions(user: CurrentUser) -> suggestions.Suggestions:
     return suggestions.suggest(user)
 
 
+@router.get("/dishes/surprise")
+def surprise_dish(user: CurrentUser) -> suggestions.SuggestedDish | None:
+    """One random dish the user can have, or nothing if none fits."""
+    return suggestions.surprise(user)
+
+
 @router.get("/dishes")
 def pick_dishes(
     user: CurrentUser,

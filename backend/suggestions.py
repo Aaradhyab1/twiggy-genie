@@ -1,4 +1,5 @@
 import logging
+import random
 import time
 from collections import Counter
 from datetime import datetime
@@ -148,6 +149,28 @@ def pick(
         for restaurant in results.restaurants
     ]
     return Picks(exact=True, dishes=dishes)
+
+
+def surprise(user: User) -> SuggestedDish | None:
+    """Something random the user can have, from a well-rated restaurant and within budget."""
+    results = catalog.search(
+        SearchFilters(
+            city=user.city,
+            diet=user.diet,
+            exclude_allergens=user.allergens,
+            max_price=user.budget,
+            limit=20,
+        ),
+        user.location,
+    )
+    if not results.restaurants:
+        return None
+    restaurant = random.choice(results.restaurants)
+    return SuggestedDish(
+        **random.choice(restaurant.top_dishes).model_dump(),
+        restaurant_id=restaurant.id,
+        restaurant_name=restaurant.name,
+    )
 
 
 def usual_dish(user: User) -> SuggestedDish | None:
