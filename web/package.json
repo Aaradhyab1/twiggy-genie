@@ -8,6 +8,8 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
+    "@fontsource-variable/anek-latin": "^6.0.0",
+    "@fontsource-variable/baloo-2": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
