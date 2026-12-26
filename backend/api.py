@@ -9,7 +9,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from backend import accounts, carts, catalog, genie, orders
+from backend import accounts, carts, catalog, genie, orders, suggestions
 from backend.errors import RequestError
 from backend.order_status import OrderStatus
 
@@ -147,6 +147,12 @@ def search_restaurants(
 @router.get("/restaurants/{restaurant_id}/menu")
 def get_menu(restaurant_id: str) -> catalog.Menu:
     return catalog.get_menu(restaurant_id)
+
+
+@router.get("/suggestions")
+def get_suggestions(user: CurrentUser) -> suggestions.Suggestions:
+    """Dishes for the time of day and the weather, and the user's usual."""
+    return suggestions.suggest(user)
 
 
 @router.get("/cart")
