@@ -108,11 +108,15 @@ The data in `data/` is the dataset supplied with the brief, unchanged. It never 
 
 ## Suggestions
 
-The opening screen lets you tap a cuisine, budget, spice level and delivery time, and shows dishes you can add straight to the cart. If nothing fits, it says so and shows the closest ones.
+The opening screen lets you tap a cuisine, budget, spice level and delivery time, and shows dishes you can add straight to the cart. If nothing fits, it says so and shows the closest ones. **Surprise me** picks one at random.
 
 Until you tap something, it shows three dishes for the time of day, in Indian time. Rain or a temperature of 33°C or more changes them. Someone who has ordered a dish at least twice also sees it as their usual. Every suggestion fits the user's diet, allergies and budget, and adding one doesn't need a model key.
 
 The weather comes from [Open-Meteo](https://open-meteo.com/), which is free and needs no key. If it doesn't answer within two seconds, the time of day is used alone.
+
+## Artwork and fonts
+
+The food and the banana leaf are drawn in code for this project, in `web/src/components/Plate.tsx`, so there are no photos to license. They show the kind of dish, not the restaurant's own. The fonts are [Baloo 2](https://fonts.google.com/specimen/Baloo+2) and [Anek Latin](https://fonts.google.com/specimen/Anek+Latin), both under the SIL Open Font License.
 
 ## Evals
 
@@ -141,7 +145,7 @@ No results are listed yet, because the script hasn't been run with a real model.
 | Eval script | Built; not yet run with a real model |
 | Live order updates | Built |
 | "Your usual" from past orders | Built |
-| Opening screen to tap a cuisine, budget, spice level and time | Built |
+| Opening screen to tap a cuisine, budget, spice level and time, or get a surprise | Built |
 | Suggestions by time of day and weather | Built |
 | Hinglish and Hindi | Genie is told to reply in the user's language, and a yes is understood in all three; not yet tried with a real model |
 | Voice ordering | Built, for browsers with speech recognition such as Chrome |
@@ -154,5 +158,5 @@ No results are listed yet, because the script hasn't been run with a real model.
 | --- | --- | --- |
 | Product | Set the scope and feature priorities, and settled the budget rules | Analysed the dataset and drafted the product definition |
 | Stack | Chose Python, React, Neon and Vercel | Compared the options |
-| Code | Manage the repository and commits | Wrote and tested the backend, the MCP server, the chat agent, the web pages and the eval script |
+| Code | Manage the repository and commits | Wrote and tested the backend, the MCP server, the chat agent, the web pages with their artwork, and the eval script |
 | Docs | Set what they should cover | Drafted the README and architecture document |
