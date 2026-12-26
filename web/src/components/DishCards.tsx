@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { type Dish, type Message, rupees, type SearchResults } from "../api";
 
 const MOST_CARDS = 3;
@@ -25,21 +26,28 @@ function mentionedDishes(message: Message): Found[] {
   return (exact.length ? exact : named).slice(0, MOST_CARDS);
 }
 
+export function DishCard({ dish, children }: { dish: Found; children?: ReactNode }) {
+  return (
+    <li>
+      <span className={`mark ${dish.veg_type}`} role="img" aria-label={VEG_LABELS[dish.veg_type]} />
+      <strong>{dish.name}</strong>
+      <span className="price">{rupees(dish.price)}</span>
+      <span className="hint">
+        {dish.restaurant} · rated {dish.rating} · {dish.eta_minutes} min · spice {dish.spice_level}{" "}
+        of 5
+      </span>
+      {children}
+    </li>
+  );
+}
+
 export function DishCards({ message }: { message: Message }) {
   const dishes = mentionedDishes(message);
   if (!dishes.length) return null;
   return (
     <ul className="dishes">
       {dishes.map((dish) => (
-        <li key={dish.id}>
-          <span className={`mark ${dish.veg_type}`} role="img" aria-label={VEG_LABELS[dish.veg_type]} />
-          <strong>{dish.name}</strong>
-          <span className="price">{rupees(dish.price)}</span>
-          <span className="hint">
-            {dish.restaurant} · rated {dish.rating} · {dish.eta_minutes} min · spice{" "}
-            {dish.spice_level} of 5
-          </span>
-        </li>
+        <DishCard key={dish.id} dish={dish} />
       ))}
     </ul>
   );

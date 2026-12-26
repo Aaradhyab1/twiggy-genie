@@ -1,7 +1,9 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { api, chat, type ChatEvent, type Message, messageOf } from "../api";
+import { api, type Cart, chat, type ChatEvent, type Message, messageOf } from "../api";
 import { DishCards } from "./DishCards";
+import { Suggestions } from "./Suggestions";
 import { ToolTrace } from "./ToolTrace";
+import { canListen, listen, speak } from "../voice";
 
 const IDEAS = [
   "Something spicy under ₹300 in 30 minutes",
@@ -52,14 +54,20 @@ function RichText({ text }: { text: string }) {
   );
 }
 
-type Props = { cartIsEmpty: boolean; onEvent: (event: ChatEvent, tool?: string) => void };
+type Props = {
+  cart: Cart | undefined;
+  onCart: (cart: Cart) => void;
+  onEvent: (event: ChatEvent, tool?: string) => void;
+};
 
-export function Chat({ cartIsEmpty, onEvent }: Props) {
+export function Chat({ cart, onCart, onEvent }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
   const log = useRef<HTMLDivElement>(null);
-  const waitingForYes = !busy && !cartIsEmpty && yesButton(messages.at(-1));
+  const waitingForYes = !busy && !!cart?.items.length && yesButton(messages.at(-1));
 
   useEffect(() => {
     api.messages().then(setMessages, () => {});
@@ -69,7 +77,7 @@ export function Chat({ cartIsEmpty, onEvent }: Props) {
     log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [messages]);
 
-  async function send(text: string) {
+  async function send(text: string, spoken = false) {
     if (!text.trim() || busy) return;
     setDraft("");
     setBusy(true);
@@ -85,10 +93,24 @@ export function Chat({ cartIsEmpty, onEvent }: Props) {
         const tool = "id" in event ? reply.tools.find(({ id }) => id === event.id) : undefined;
         onEvent(event, tool?.name);
       }
+      if (spoken) speak(reply.text);
     } catch (problem) {
       show({ type: "error", message: messageOf(problem) });
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function talk() {
+    setListening(true);
+    setVoiceError("");
+    try {
+      const heard = await listen();
+      if (heard) send(heard, true);
+    } catch {
+      setVoiceError("Genie couldn't hear you. Check that this site can use your microphone.");
+    } finally {
+      setListening(false);
     }
   }
 
@@ -114,6 +136,7 @@ export function Chat({ cartIsEmpty, onEvent }: Props) {
                 {idea}
               </button>
             ))}
+            <Suggestions cart={cart} onCart={onCart} />
           </div>
         )}
         {messages.map((message, index) => (
@@ -143,10 +166,20 @@ export function Chat({ cartIsEmpty, onEvent }: Props) {
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />
+        {canListen && (
+          <button type="button" disabled={busy || listening} onClick={talk}>
+            {listening ? "Listening…" : "Speak"}
+          </button>
+        )}
         <button className="primary" disabled={busy || !draft.trim()}>
           Send
         </button>
       </form>
+      {voiceError && (
+        <p className="error" role="alert">
+          {voiceError}
+        </p>
+      )}
       {messages.length > 0 && !busy && (
         <button className="link" onClick={startOver}>
           Clear chat

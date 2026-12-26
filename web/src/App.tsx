@@ -89,7 +89,7 @@ function Home({ user, onUser }: { user: User; onUser: (user: User | null) => voi
       </header>
 
       <main>
-        <Chat cartIsEmpty={count === 0} onEvent={follow} />
+        <Chat cart={cart} onCart={setCart} onEvent={follow} />
         <aside>
           {cart && (
             <CartPanel

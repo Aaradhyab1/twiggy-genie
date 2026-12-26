@@ -63,6 +63,15 @@ export type Dish = {
   eta_minutes: number;
 };
 
+export type SuggestedDish = Dish & { restaurant_id: string; restaurant_name: string };
+
+export type Suggestions = {
+  title: string;
+  weather: { celsius: number; raining: boolean } | null;
+  usual: SuggestedDish | null;
+  dishes: SuggestedDish[];
+};
+
 export type SearchResults = {
   restaurants: { name: string; top_dishes: Dish[] }[];
   closest_dishes: (Dish & { restaurant_name: string })[];
@@ -131,6 +140,9 @@ export const api = {
   createToken: () => request<{ token: string }>("POST", "/tokens"),
 
   cart: () => request<Cart>("GET", "/cart"),
+  suggestions: () => request<Suggestions>("GET", "/suggestions"),
+  addToCart: (dish_id: string, replace_cart: boolean) =>
+    request<Cart>("POST", "/cart/items", { dish_id, replace_cart }),
   setQuantity: (dishId: string, quantity: number, order_limit?: number) =>
     request<Cart>("PATCH", `/cart/items/${dishId}`, { quantity, order_limit }),
   preview: () => request<Preview>("POST", "/orders/preview"),

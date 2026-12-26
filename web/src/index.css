@@ -272,7 +272,7 @@ dialog header {
 
 .chat {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-rows: minmax(0, 1fr);
   gap: 0.5rem;
   min-height: 0;
 }
@@ -293,7 +293,7 @@ dialog header {
   margin: auto 0;
 }
 
-.ideas h2 {
+.ideas > h2 {
   font-size: 1.6rem;
 }
 
@@ -316,7 +316,7 @@ article.user {
 }
 
 .composer {
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
   gap: 0.5rem;
 }
 
@@ -376,6 +376,23 @@ article.user {
 
 .dishes .hint {
   grid-column: 2 / -1;
+}
+
+.dishes button {
+  grid-column: 2 / -1;
+  justify-self: start;
+  margin-top: 0.5rem;
+}
+
+.suggestions {
+  display: grid;
+  gap: 0.6rem;
+  width: min(100%, 38rem);
+  margin-top: 1.25rem;
+}
+
+.suggestions h2 {
+  font-size: 1.05rem;
 }
 
 /* The square-and-dot mark used on food packets in India. */
