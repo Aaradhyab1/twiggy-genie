@@ -144,12 +144,37 @@ export function listen(onWords: (soFar: string) => void): Listening {
 }
 
 const LONGEST_SPOKEN = 260;
+const ONES =
+  "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(
+    " ",
+  );
+const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+
+function inWords(number: number): string {
+  const rest = (size: number) => (number % size ? ` ${inWords(number % size)}` : "");
+  if (number < 20) return ONES[number];
+  if (number < 100) return TENS[Math.floor(number / 10) - 2] + rest(10);
+  if (number < 1000) return `${ONES[Math.floor(number / 100)]} hundred${rest(100)}`;
+  if (number < 100000) return `${inWords(Math.floor(number / 1000))} thousand${rest(1000)}`;
+  return String(number);
+}
+
+/** A Hindi voice reads digits in Hindi, so an English sentence needs them in words. */
+function sayNumbers(sentence: string) {
+  const plain = sentence.replace(/(\d),(?=\d)/g, "$1");
+  if (/[\u0900-\u097F]/.test(sentence)) return plain.replace(/₹\s?(\d+)/g, "$1 रुपये");
+  return plain
+    .replace(/₹\s?(\d+)/g, "$1 rupees")
+    .replace(/(\d+):00\b/g, "$1")
+    .replace(/(\d+):(\d\d)/g, "$1 $2")
+    .replace(/(\d+)\.(\d)\b/g, "$1 point $2")
+    .replace(/\d+/g, (digits) => inWords(Number(digits)));
+}
+
 /** Reads well aloud: no symbols, and no long lists. */
 export function forSpeech(text: string) {
   const hinglish = isHinglish(text);
-  const inHindi = hinglish || /[\u0900-\u097F]/.test(text);
   const sentences = text
-    .replace(/₹\s?([\d,]+)/g, (_, amount: string) => `${amount.replaceAll(",", "")} ${inHindi ? "रुपये" : "rupees"}`)
     .replace(/\((regular|large|small|medium|half|full)\)/gi, "")
     .replace(/^\s*(?:[-*•]|\d+\.)\s+/gm, "")
     .replace(/[*_`#★]|\p{Extended_Pictographic}|\uFE0F/gu, "")
@@ -170,7 +195,7 @@ export function forSpeech(text: string) {
   // A question at the end is what Genie is waiting for.
   const last = sentences.at(-1);
   if (last?.endsWith("?") && short.length < sentences.length) short.push(last);
-  return hinglish ? short.map(toHindi) : short;
+  return short.map((sentence) => sayNumbers(hinglish ? toHindi(sentence) : sentence));
 }
 
 /** The most natural voice on this device for the language of the text. */
