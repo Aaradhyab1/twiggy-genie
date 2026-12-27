@@ -33,6 +33,15 @@ function Rider({ order }: { order: Order }) {
 }
 
 function Road({ order }: { order: Order }) {
+  if (order.status === "DELIVERED") {
+    return (
+      <div className="road arrived" aria-hidden="true">
+        <Icon name="pot" />
+        <span className="track" />
+        <Icon name="check" />
+      </div>
+    );
+  }
   return (
     <div className="road" aria-hidden="true">
       <Icon name="pot" />

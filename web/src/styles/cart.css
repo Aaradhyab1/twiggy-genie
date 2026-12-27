@@ -1,9 +1,17 @@
-/* An order on its way matters more than an empty cart. */
+/* An order on its way matters more than an empty cart, and a finished one matters least. */
+.order.finished {
+  order: 2;
+}
+
 .empty {
   order: 1;
   justify-items: center;
   padding-block: 1.4rem 1.6rem;
   text-align: center;
+}
+
+.empty .hint {
+  color: light-dark(#3f5548, #c3d2c8);
 }
 
 .empty-thali {
@@ -130,6 +138,22 @@
   background: linear-gradient(90deg, var(--brass) 55%, transparent 55%) 0 100% / 14px 3px repeat-x;
 }
 
+.arrived .track {
+  height: 3px;
+  margin-inline: 0;
+  background: var(--brass);
+}
+
+.arrived .icon:last-child {
+  width: 2rem;
+  height: 2rem;
+  padding: 0.35rem;
+  border-radius: 50%;
+  background: var(--brass);
+  color: var(--ink);
+  stroke-width: 3;
+}
+
 .rider {
   position: absolute;
   bottom: 4px;
@@ -141,10 +165,6 @@
   display: block;
   width: 2rem;
   height: 2rem;
-}
-
-.rider.delivered {
-  left: 100%;
 }
 
 .rider.out_for_delivery {
