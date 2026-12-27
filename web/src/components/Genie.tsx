@@ -1,6 +1,6 @@
-const TURBAN = "#d81b60";
-const GOLD = "#ffc233";
-const DARK_GOLD = "#d98a0b";
+const TURBAN = "#a8395f";
+const GOLD = "#e8b85c";
+const DARK_GOLD = "#b98128";
 
 const head = (
   <>
@@ -12,7 +12,7 @@ const head = (
       <path d="M90 95q10 11 20 0" />
     </g>
     <path d="M100 26c22-16 46 2 45 26 4 14-8 26-18 25-18-4-36-4-54 0-10 1-22-11-18-25-1-24 23-42 45-26Z" fill={TURBAN} />
-    <path d="M62 74c10-22 30-34 54-44M57 56c12-14 24-22 38-27M88 70c14-14 32-22 54-24" fill="none" stroke="#a50f46" strokeWidth="3.5" strokeLinecap="round" />
+    <path d="M62 74c10-22 30-34 54-44M57 56c12-14 24-22 38-27M88 70c14-14 32-22 54-24" fill="none" stroke="#7f2546" strokeWidth="3.5" strokeLinecap="round" />
     <path d="M100 34C92 18 98 6 114 0c4 16 0 28-14 34Z" fill="#8fd14f" />
     <path d="M101 32c2-10 6-18 11-26" fill="none" stroke="#3f8f3a" strokeWidth="2" strokeLinecap="round" />
     <circle cx="100" cy="40" r="8.5" fill={GOLD} stroke={DARK_GOLD} strokeWidth="2.5" />
@@ -23,7 +23,7 @@ const head = (
 export function GenieFace() {
   return (
     <svg className="genie-face" viewBox="0 0 200 200" aria-hidden="true">
-      <circle cx="100" cy="100" r="100" fill="#0f5a33" />
+      <circle cx="100" cy="100" r="100" fill="#2c6d49" />
       <g transform="translate(-14 26) scale(1.14)">{head}</g>
     </svg>
   );
@@ -64,9 +64,9 @@ export function EmptyThali() {
       <ellipse cx="80" cy="78" rx="68" ry="22" fill="#dfe7e2" />
       <ellipse cx="80" cy="78" rx="56" ry="16" fill="#c9d5ce" />
       {[
-        [46, 72, "#ffb51f"],
-        [80, 66, "#d8431d"],
-        [114, 72, "#1d7d47"],
+        [46, 72, "#e3b45c"],
+        [80, 66, "#b4512f"],
+        [114, 72, "#37734f"],
       ].map(([x, y, rim]) => (
         <g key={x}>
           <path d={`M${x} ${y}m-15 0c0 9 6 15 15 15s15-6 15-15Z`} fill="#8f9f97" />

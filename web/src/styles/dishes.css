@@ -19,6 +19,23 @@
   overflow: hidden;
 }
 
+/* Softer than the cuisine tiles, so the food stands out. */
+.picture.leaf {
+  background: light-dark(#dbe8da, #2b4a37);
+}
+
+.picture.turmeric {
+  background: light-dark(#f4e6c6, #56451f);
+}
+
+.picture.beet {
+  background: light-dark(#efdce2, #502d3b);
+}
+
+.picture.chilli {
+  background: light-dark(#f3ddd2, #573424);
+}
+
 .picture .plate {
   width: 5.2rem;
 }
@@ -42,14 +59,14 @@
   padding: 0.75rem 0.9rem 0.9rem;
 }
 
-.about button {
+.about > button {
   width: 100%;
   margin-top: 0.5rem;
   border-color: var(--leaf);
   color: var(--leaf);
 }
 
-.about button:hover:enabled,
+.about > button:hover:enabled,
 .about .added {
   background: var(--leaf-soft);
 }
@@ -66,6 +83,21 @@
 .facts .price {
   font-size: 1.25rem;
   font-weight: 700;
+}
+
+/* Versions of the same dish */
+.versions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.versions button {
+  min-height: 2.2rem;
+  padding: 0.1rem 0.65rem;
+  border-radius: 0.6rem;
+  font-size: 0.9rem;
 }
 
 .spice {

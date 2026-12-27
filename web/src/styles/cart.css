@@ -106,8 +106,8 @@
 .order > header {
   margin: -1.1rem -1.1rem 0;
   padding: 1rem 1.1rem;
-  background: var(--marigold);
-  color: var(--ink);
+  background: var(--banana-leaf);
+  color: var(--cream);
 }
 
 .order > header h2 {
@@ -127,7 +127,7 @@
   flex: 1;
   height: 2.2rem;
   margin-inline: 1.1rem;
-  background: linear-gradient(90deg, var(--ink) 55%, transparent 55%) 0 100% / 14px 3px repeat-x;
+  background: linear-gradient(90deg, var(--brass) 55%, transparent 55%) 0 100% / 14px 3px repeat-x;
 }
 
 .rider {

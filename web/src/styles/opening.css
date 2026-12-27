@@ -7,7 +7,7 @@
   position: relative;
   display: grid;
   grid-column: 1 / -1;
-  grid-template-columns: minmax(0, 1fr) 21.5rem;
+  grid-template-columns: minmax(0, 1fr) var(--aside);
   gap: 1.75rem;
   align-items: center;
   /* Runs to both edges of the window. */
@@ -15,8 +15,8 @@
   padding: 2.1rem max(1.25rem, calc((100vw - 80rem) / 2)) 1.1rem;
   overflow: hidden;
   background:
-    repeating-linear-gradient(112deg, transparent 0 46px, rgb(143 209 79 / 13%) 46px 48px),
-    linear-gradient(100deg, #0b4527, var(--banana-leaf) 55%, #187a45);
+    repeating-linear-gradient(112deg, transparent 0 46px, rgb(200 220 160 / 9%) 46px 48px),
+    linear-gradient(100deg, #18462f, var(--banana-leaf) 55%, #2c6d49);
   color: #ffffff;
 }
 
@@ -27,7 +27,7 @@
 }
 
 .hero h2 {
-  color: var(--marigold);
+  color: var(--cream);
   font-size: clamp(2.1rem, 4.6vw, 3.5rem);
   font-weight: 750;
   line-height: 1;
@@ -47,8 +47,8 @@
 }
 
 .hero .composer .primary {
-  border-color: var(--marigold);
-  background: var(--marigold);
+  border-color: var(--brass);
+  background: var(--brass);
   color: var(--ink);
   opacity: 1;
 }
@@ -143,17 +143,24 @@
   gap: 0.5rem 1rem;
 }
 
+.heading h3 {
+  margin-right: auto;
+}
+
+/* The last row stretches, so any number of cuisines ends flush. */
 .cuisines {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  --columns: 4;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
 .cuisine {
   position: relative;
+  flex: 1 0 calc((100% - (var(--columns) - 1) * 0.75rem) / var(--columns));
   align-items: flex-start;
   justify-content: flex-start;
-  min-height: 6.9rem;
+  min-height: 7.4rem;
   padding: 0.7rem 0.9rem;
   border: 0;
   border-radius: 1.25rem;
@@ -169,13 +176,13 @@
   position: absolute;
   right: -0.9rem;
   bottom: -1.1rem;
-  width: 6.4rem;
+  width: 5.9rem;
   transition: transform 0.25s;
 }
 
 .cuisine:hover .plate,
 .cuisine[aria-pressed="true"] .plate {
-  transform: translate(-0.4rem, -0.4rem) rotate(-14deg) scale(1.06);
+  transform: rotate(-14deg);
 }
 
 .cuisine[aria-pressed="true"] {
@@ -204,20 +211,15 @@
 }
 
 .picker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.9rem 1.4rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
 }
 
 .picker h4 {
   margin-bottom: 0.35rem;
   color: var(--quiet);
   font-size: 0.95rem;
-}
-
-.picker .link {
-  padding-block: 0.7rem;
 }
 
 .segments {
@@ -228,7 +230,8 @@
 }
 
 .segments button {
-  padding-inline: 0.75rem;
+  flex: 1;
+  padding-inline: 0.4rem;
   border-color: transparent;
   background: none;
   font-weight: 550;
@@ -237,6 +240,45 @@
 
 .segments button[aria-pressed="true"] {
   background: var(--leaf);
+}
+
+@media (max-width: 70rem) {
+  .cuisine {
+    flex-direction: column-reverse;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    min-height: 0;
+    padding: 0.55rem 0.2rem;
+    font-size: 1rem;
+    text-align: center;
+  }
+
+  .cuisine .plate {
+    position: static;
+    width: 4.2rem;
+  }
+
+  .cuisine:hover .plate,
+  .cuisine[aria-pressed="true"] .plate {
+    transform: rotate(-14deg);
+  }
+
+  /* Each name sits beside its choices, with the choices lined up. */
+  .picker {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .picker > div {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .picker h4 {
+    margin: 0;
+  }
 }
 
 .results,
@@ -363,32 +405,24 @@
   }
 
   .cuisine {
-    flex-direction: column-reverse;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.4rem;
-    min-height: 0;
-    padding: 0.55rem 0.2rem;
+    flex-basis: calc((100% - (var(--phone-columns, 4) - 1) * 0.5rem) / var(--phone-columns, 4));
     border-radius: 1rem;
     font-size: 0.88rem;
-    text-align: center;
   }
 
   .cuisine .plate {
-    position: static;
     width: min(3.6rem, 85%);
   }
 
-  .cuisine:hover .plate,
-  .cuisine[aria-pressed="true"] .plate {
-    transform: rotate(-14deg);
+  .heading button {
+    white-space: nowrap;
+  }
+
+  .surprise .icon {
+    display: none;
   }
 
   .picker > div {
-    width: 100%;
-  }
-
-  .segments button {
-    flex: 1;
+    grid-template-columns: 5.6rem minmax(0, 1fr);
   }
 }

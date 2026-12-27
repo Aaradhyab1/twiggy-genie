@@ -1,27 +1,30 @@
 :root {
   color-scheme: light dark;
-  --page: light-dark(#eef4ea, #0d1b14);
-  --surface: light-dark(#ffffff, #172b21);
+  --page: light-dark(#f1f4ee, #111c16);
+  --surface: light-dark(#ffffff, #1a2a21);
   --text: light-dark(#14291d, #edf1e4);
-  --heading: light-dark(#0c3a24, #ffd876);
+  --heading: light-dark(#17402b, #f0e2c0);
   --quiet: light-dark(#51655a, #a9bdb0);
-  --line: light-dark(#d4e0d3, #33503f);
-  --leaf: light-dark(#14633a, #7fd598);
+  --line: light-dark(#d8e0d6, #354c3f);
+  --leaf: light-dark(#23633f, #93cfa4);
   --on-leaf: light-dark(#ffffff, #0a2013);
-  --leaf-soft: light-dark(#dcf0dd, #21452f);
-  --pink: light-dark(#c2185b, #ff8fb6);
+  --leaf-soft: light-dark(#e1eee1, #28432f);
+  --pink: light-dark(#9c3558, #eba4b9);
   --on-pink: light-dark(#ffffff, #3b0719);
   --alert: light-dark(#a8200f, #ffac9f);
   --alert-soft: light-dark(#fde7e2, #4a211b);
-  --notice: light-dark(#fff1c4, #45380f);
+  --notice: light-dark(#f8edd2, #3f351c);
   /* These stay the same in the dark. */
-  --marigold: #ffc233;
-  --ink: #0c3a24;
-  --banana-leaf: #0f5a33;
-  --turmeric: #ffb51f;
-  --beet: #b0134f;
-  --chilli: #d8431d;
-  --green: #1d7d47;
+  --brass: #e2b765;
+  --cream: #f8f0dc;
+  --ink: #17402b;
+  --banana-leaf: #1f5a3b;
+  --deep-leaf: #143d29;
+  --turmeric: #e3b45c;
+  --beet: #8f3353;
+  --chilli: #b4512f;
+  --green: #37734f;
+  --aside: 21.5rem;
   --shadow: 0 1px 2px rgb(12 58 36 / 8%), 0 6px 20px rgb(12 58 36 / 8%);
   color: var(--text);
   background: var(--page);
@@ -344,7 +347,7 @@ fieldset .choices {
   position: sticky;
   z-index: 2;
   top: 0;
-  background: var(--marigold);
+  background: var(--deep-leaf);
 }
 
 /* The scalloped edge of a food stall's awning. */
@@ -358,8 +361,8 @@ fieldset .choices {
   left: 0;
   height: 14px;
   background:
-    radial-gradient(circle at 50% -4px, var(--marigold) 17px, transparent 17.5px) 0 0 / 60px 14px,
-    radial-gradient(circle at 50% -4px, #fff7e6 17px, transparent 17.5px) 30px 0 / 60px 14px;
+    radial-gradient(circle at 50% -4px, var(--brass) 17px, transparent 17.5px) 0 0 / 60px 14px,
+    radial-gradient(circle at 50% -4px, var(--cream) 17px, transparent 17.5px) 30px 0 / 60px 14px;
   pointer-events: none;
 }
 
@@ -380,7 +383,7 @@ fieldset .choices {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  color: var(--ink);
+  color: var(--cream);
   font-weight: 750;
 }
 
@@ -398,18 +401,18 @@ nav button {
   padding-inline: 0.8rem;
   border-color: transparent;
   background: none;
-  color: var(--ink);
+  color: var(--cream);
 }
 
 nav button:hover:enabled {
   border-color: transparent;
-  background: rgb(255 255 255 / 45%);
+  background: rgb(255 255 255 / 12%);
 }
 
 .app > main {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) 21.5rem;
+  grid-template-columns: minmax(0, 1fr) var(--aside);
   gap: 1.75rem;
   min-height: 0;
   padding-bottom: 2rem;
@@ -467,6 +470,12 @@ dialog header {
   margin-bottom: 0.5rem;
   padding-block: 1rem 0.6rem;
   background: var(--surface);
+}
+
+@media (max-width: 70rem) {
+  :root {
+    --aside: 18.5rem;
+  }
 }
 
 @media (max-width: 56rem) {

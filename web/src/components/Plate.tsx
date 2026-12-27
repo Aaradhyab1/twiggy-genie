@@ -32,6 +32,8 @@ const FOOD = {
   ),
   idli: (
     <>
+      <circle cx="50" cy="50" r="38" fill="#6f9f58" />
+      <path d="M14 50h72" stroke="#95bd78" strokeWidth="2.5" />
       {[[37, 38], [62, 36], [50, 58]].map(([x, y]) => (
         <g key={x}>
           <ellipse cx={x} cy={y + 2} rx="17" ry="14" fill="#ddd3b4" />
