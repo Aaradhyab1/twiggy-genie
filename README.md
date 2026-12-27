@@ -12,6 +12,8 @@ Order food by asking for it, from Twiggy's own web chat or from any AI assistant
 | --- | --- | --- |
 | `demo@twiggy.example` | `dosa-for-two` | Vegetarian, allergic to peanuts, in Bengaluru, usual budget ₹500 |
 
+The sign-in page also has a **Look around with the demo account** button.
+
 Everyone who uses this login shares one cart and one chat. Create your own account to start fresh.
 
 ## What it does
@@ -114,9 +116,18 @@ Until you tap something, it shows three dishes for the time of day, in Indian ti
 
 The weather comes from [Open-Meteo](https://open-meteo.com/), which is free and needs no key. If it doesn't answer within two seconds, the time of day is used alone.
 
+## Group orders
+
+With a dish in the cart, **Order with friends** makes a link. Friends open it without an account, give their name, diet and allergies, and add dishes from the same restaurant.
+
+- The owner's diet, allergies and spending limit apply to every dish, and a friend's own diet and allergies apply to theirs.
+- Friends never see who the owner is, their address or their allergies.
+- Only the owner can order. A dish added after the preview means a new preview.
+- The link closes after three hours, or when the order is placed.
+
 ## Artwork and fonts
 
-The food and the banana leaf are drawn in code for this project, in `web/src/components/Plate.tsx`, so there are no photos to license. They show the kind of dish, not the restaurant's own. The fonts are [Baloo 2](https://fonts.google.com/specimen/Baloo+2) and [Anek Latin](https://fonts.google.com/specimen/Anek+Latin), both under the SIL Open Font License.
+The food, Genie and the icons are drawn in code for this project, in `web/src/components/`, so there are no photos to license. They show the kind of dish, not the restaurant's own. The fonts are [Baloo 2](https://fonts.google.com/specimen/Baloo+2) and [Anek Latin](https://fonts.google.com/specimen/Anek+Latin), both under the SIL Open Font License.
 
 ## Evals
 
@@ -128,7 +139,27 @@ uv run python -m evals.run --url http://localhost:8000
 
 It runs 28 of the 40 requests, with a pause after each message to stay inside the free limits. `--count 40` runs them all. The app needs a model key, but the script doesn't. It reports task success, constraint violations, tool calls, reply time and cost, and saves every conversation in `evals/results.json`.
 
-No results are listed yet, because the script hasn't been run with a real model.
+The latest run was on the live site with Gemini 3.5 Flash-Lite on its free plan:
+
+| Measure | Result |
+| --- | --- |
+| Requests run | 28 |
+| Model didn't answer | 2 |
+| Task success | 26 of the 26 answered |
+| Requests with a constraint violation | 0 |
+| Average tool calls for each request | 3.3 |
+| Time for each reply | 4.1 s median, 11.2 s p95 |
+| Tokens for each request | 17,018 in, 170 out |
+| Cost for each request at list price | $0.0055 |
+
+The two unanswered requests are left out of the other rows. The user sees a message to try again, and the cart is safe. Some of the 28 have the same words but a different city, diet and allergies.
+
+### One failure and what changed
+
+Genie answered English requests in Hinglish. The first run didn't catch it, because the script only looked at the cart and the order. Reading the saved conversations did: all 10 of the first 10 requests had a Hinglish reply to an English message, even though the prompt said to use the user's language.
+
+- **The app** now works out the language from the user's words in `backend/language.py` and tells the model which one to use, instead of leaving it to the model.
+- **The script** now fails any request that gets a reply in the wrong language.
 
 ## Feature status
 
@@ -142,14 +173,14 @@ No results are listed yet, because the script hasn't been run with a real model.
 | MCP server with all nine tools, and the test token endpoint | Built |
 | Genie chat with streaming, a tool trace and a backup model | Built |
 | Live cart, with a button to review and place the order | Built |
-| Eval script | Built; not yet run with a real model |
+| Eval script | Built, with results above |
 | Live order updates | Built |
 | "Your usual" from past orders | Built |
 | Opening screen to tap a cuisine, budget, spice level and time, or get a surprise | Built |
 | Suggestions by time of day and weather | Built |
-| Hinglish and Hindi | Genie is told to reply in the user's language, and a yes is understood in all three; not yet tried with a real model |
+| Hinglish and Hindi | Built. Genie replies in the language of the message, and understands a yes in all three |
 | Voice ordering | Built, for browsers with speech recognition such as Chrome |
-| Group orders | Not built |
+| Group orders from a shared link | Built |
 | OAuth sign-in for MCP clients | Not built; bearer tokens work |
 
 ## AI usage log

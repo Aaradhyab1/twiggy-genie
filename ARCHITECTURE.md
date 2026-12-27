@@ -38,6 +38,8 @@ erDiagram
     orders ||--|{ order_items : contains
     users ||--o{ chat_messages : writes
     users ||--o| chat_previews : "last shown"
+    users ||--o| group_links : shares
+    group_links ||--o{ group_additions : collects
 ```
 
 The tables are in [`backend/schema.sql`](backend/schema.sql). Restaurants and dishes aren't among them: the dataset never changes while the app runs, so it ships in `data/` and is read into memory at start-up. Carts and orders refer to dishes by their dataset ids.
@@ -90,10 +92,16 @@ sequenceDiagram
 
 - **The model can't approve an order.** Code decides whether the user's message is a plain yes, in English, Hinglish or Hindi. "Yes, but make it two" isn't one. Without a yes to the latest preview, `place_order` is refused.
 - **The model's confirmation id is ignored.** The app uses the id from the preview it stored, and `confirmed_again` is only true after two separate yes messages.
-- **Backup model:** if the first model fails before any text is shown, the other takes over for the rest of that message. If both fail, the user is told, and the cart and everything else keep working.
+- **The same cart shown twice keeps its yes.** Otherwise a model that repeats the preview would send the user round in circles.
+- **Code picks the reply language** from the user's words, because the model often answered English in Hinglish.
+- **Backup model:** if the first model fails before any text is shown, the other takes over for the rest of that message. If both fail, each gets one more try. If that fails too, the user is told, and the cart and everything else keep working.
 - **Less to send:** only the last eight turns go to the model, and only the last two keep their full tool results. Everything stays in the database.
 
 `GET /api/orders/{id}/events` streams an order's status each time it changes, until it's delivered or cancelled.
+
+## Group orders
+
+A shared link holds a long random code. Having it is enough to add a dish to the owner's cart, but not to change, preview or order anything. A friend's dish goes through the same `add_to_cart` as everything else, so the owner's rules can't be skipped, and it changes the cart's hash, so an earlier preview stops working. Placing the order deletes the link.
 
 ## Suggestions and voice
 
@@ -103,7 +111,7 @@ Voice uses the browser's own speech recognition, which is free but missing from 
 
 ## Sign-in
 
-Passwords are hashed with Argon2. A token is a long random string, and only its SHA-256 hash is stored. The web page keeps its token in a cookie that scripts can't read, and MCP clients send theirs as a bearer token. There is no limit on login attempts yet.
+Passwords are hashed with Argon2. A token is a long random string, and only its SHA-256 hash is stored. The web page keeps its token in a cookie that scripts can't read, and MCP clients send theirs as a bearer token. After 20 failed logins for one email in ten minutes, more tries from the same network address have to wait.
 
 ## Order status
 

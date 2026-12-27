@@ -63,7 +63,7 @@ The user is in Bengaluru, vegetarian, with a peanut allergy.
 
 `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order` and `cancel_order`, plus `update_cart` for removing or swapping dishes.
 
-Clients can connect with a bearer token. OAuth sign-in is also planned, for assistants that don't accept a pasted token.
+Clients can connect with a bearer token. There is no OAuth sign-in, so assistants that don't accept a pasted token can't connect.
 
 ## Scope
 
@@ -84,4 +84,4 @@ These are current defaults and may change.
 - Travel time assumes 25 km/h, measured from the middle of the city when there is no address.
 - A cart holds dishes from one restaurant. Switching asks before clearing it.
 - An order can be cancelled until the kitchen starts preparing it.
-- In a group order, each dish is checked against the profile of the person who added it. The host confirms and orders.
+- In a group order, each dish is checked against the host's profile, and against the diet and allergies of the friend who adds it. The host confirms and orders.
