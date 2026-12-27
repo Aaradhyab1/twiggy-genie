@@ -94,3 +94,18 @@ CREATE TABLE IF NOT EXISTS chat_previews (
     confirmation_id text NOT NULL REFERENCES confirmations ON DELETE CASCADE,
     yes_count integer NOT NULL DEFAULT 0
 );
+
+-- A link that lets friends add to someone's cart. It closes when they order.
+CREATE TABLE IF NOT EXISTS group_links (
+    user_id uuid PRIMARY KEY REFERENCES users ON DELETE CASCADE,
+    code text NOT NULL UNIQUE,
+    expires_at timestamptz NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS group_additions (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code text NOT NULL REFERENCES group_links (code) ON DELETE CASCADE,
+    friend text NOT NULL,
+    dish_id text NOT NULL,
+    quantity integer NOT NULL CHECK (quantity > 0)
+);

@@ -171,6 +171,7 @@ def place_order(user_id: UUID, confirmation_id: str, confirmed_again: bool = Fal
             "UPDATE confirmations SET used_at = now() WHERE id = %s", (confirmation_id,)
         )
         connection.execute("DELETE FROM carts WHERE user_id = %s", (user_id,))
+        connection.execute("DELETE FROM group_links WHERE user_id = %s", (user_id,))
         return _read_orders(connection, user_id, order_id)[0]
 
 

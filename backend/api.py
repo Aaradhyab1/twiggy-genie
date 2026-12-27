@@ -9,9 +9,10 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from backend import accounts, carts, catalog, genie, orders, suggestions
+from backend import accounts, carts, catalog, genie, groups, orders, suggestions
 from backend.errors import RequestError
 from backend.order_status import OrderStatus
+from backend.rules import Allergen, Diet
 
 COOKIE = "twiggy_session"
 FINISHED = {OrderStatus.DELIVERED, OrderStatus.CANCELLED}
@@ -189,6 +190,37 @@ def update_cart(dish_id: str, change: CartItemChange, user: CurrentUser) -> cart
     return carts.update_cart(
         user.id, dish_id, change.quantity, change.replace_with_dish_id, change
     )
+
+
+@router.post("/group", status_code=201)
+def open_group(user: CurrentUser) -> groups.GroupLink:
+    """Make a link that lets friends add to this user's cart. It replaces any earlier one."""
+    return groups.open_link(user.id)
+
+
+@router.get("/group")
+def current_group(user: CurrentUser) -> groups.GroupLink | None:
+    return groups.current_link(user.id)
+
+
+@router.delete("/group", status_code=204)
+def close_group(user: CurrentUser) -> None:
+    groups.close_link(user.id)
+
+
+# Friends don't need an account. Having the link is enough to add a dish, but not to order.
+@router.get("/group/{code}")
+def view_group(
+    code: str,
+    diet: Diet = Diet.NONVEG,
+    allergens: Annotated[list[Allergen], Query()] = [],
+) -> groups.GroupOrder:
+    return groups.view_group(code, diet, tuple(allergens))
+
+
+@router.post("/group/{code}/items")
+def add_to_group(code: str, item: groups.FriendsItem) -> groups.GroupOrder:
+    return groups.add_for_friend(code, item)
 
 
 @router.post("/orders/preview")
