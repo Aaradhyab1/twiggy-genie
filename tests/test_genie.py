@@ -110,6 +110,24 @@ def test_a_large_order_needs_two_yeses(say):
     assert ok and order["total"] == 2176
 
 
+def test_showing_the_same_cart_again_keeps_the_yes(say):
+    add = [("add_to_cart", {"dish_id": MYSORE_DOSA, "quantity": 8})]
+    preview = [("preview_order", {})]
+    say("8 mysore dosas", add, preview, "₹2,176. Shall I?")
+    say("yes", PLACE, preview, "That's above ₹2,000. Are you sure?")
+    [(ok, _)] = results(say("yes", PLACE, "Done."))
+    assert ok
+
+    # Not for a different cart, or for the same one after it was ordered.
+    say("order a mysore dosa", *ADD_AND_PREVIEW)
+    more = [("update_cart", {"dish_id": MYSORE_DOSA, "quantity": 2})]
+    assert [ok for ok, _ in results(say("yes", more, preview, PLACE, "Two now. Shall I?"))] == [
+        True,
+        True,
+        False,
+    ]
+
+
 def test_a_yes_does_not_cover_a_changed_cart(say):
     say("order a mysore dosa", *ADD_AND_PREVIEW)
     say.assistant.call("update_cart", dish_id=MYSORE_DOSA, quantity=3)
@@ -157,6 +175,16 @@ def test_what_the_model_is_sent(say, model):
     # Neither provider accepts these.
     for word in ("$ref", "$defs", "anyOf", "additionalProperties"):
         assert f'"{word}"' not in json.dumps(tools)
+
+
+def test_the_model_is_told_which_language_to_use(say, model):
+    for message, language in [
+        ("I want a dosa please", "English"),
+        ("mujhe dosa chahiye", "Hinglish"),
+        ("yes", "Hinglish"),
+    ]:
+        say(message, "Hello!")
+        assert model.seen[-1][0][0]["content"].endswith(f"Reply language: {language}.")
 
 
 def test_only_recent_messages_are_sent():

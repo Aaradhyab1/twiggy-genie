@@ -16,6 +16,7 @@ from psycopg.types.json import Jsonb
 from backend import carts, db, orders
 from backend.accounts import User
 from backend.consent import is_yes
+from backend.language import reply_language
 from backend.llm import Model, ModelError, Reply
 from backend.mcp_server import mcp_app
 
@@ -37,8 +38,8 @@ MODEL_IS_DOWN = (
 SYSTEM_PROMPT = """\
 You are Genie, Twiggy's food ordering assistant. Be warm and brief.
 
-Language: reply the way the user writes. If they write Hinglish (Hindi in English letters), reply in
-natural Hinglish. If they write Hindi, reply in Hindi. Keep dish and restaurant names as they are.
+Language: always write in the reply language given below. Hinglish means Hindi in English letters.
+Keep dish and restaurant names as they are.
 
 Ask or act:
 - Ask one short question only when the answer changes what you'd search for, such as "something
@@ -51,7 +52,7 @@ Finding food:
 - If nothing matches, say why using left_out and closest_dishes. Offer an alternative and wait for a
   yes before adding it.
 - A spending limit like "under 300" is for the whole order: pass it as max_price when searching and
-  as order_limit when adding.
+  as order_limit when adding. The usual budget is not a limit, so never pass it as one.
 
 Ordering:
 - When the user asks to order something specific enough, pick the best match, add it, and call
@@ -120,12 +121,19 @@ def _count_yes(user_id: UUID, message: str) -> None:
 
 
 def _remember_preview(user_id: UUID, confirmation_id: str) -> None:
+    """A yes still counts if Genie only shows the same unordered cart again."""
     with db.pool().connection() as connection:
         connection.execute(
             """
             INSERT INTO chat_previews (user_id, confirmation_id) VALUES (%s, %s)
             ON CONFLICT (user_id) DO UPDATE
-            SET confirmation_id = excluded.confirmation_id, yes_count = 0
+            SET confirmation_id = excluded.confirmation_id,
+                yes_count = CASE WHEN EXISTS (
+                    SELECT 1 FROM confirmations AS old
+                    JOIN confirmations AS new USING (user_id, cart_hash)
+                    WHERE old.id = chat_previews.confirmation_id AND old.used_at IS NULL
+                        AND new.id = excluded.confirmation_id
+                ) THEN chat_previews.yes_count ELSE 0 END
             """,
             (user_id, confirmation_id),
         )
@@ -238,9 +246,11 @@ async def _answer(
     tools = await _list_tools(token)
     cart = await to_thread(carts.view_cart, user.id)
     past_orders = await to_thread(orders.list_orders, user.id)
+    written = [message["content"] for message in history + new if message["role"] == "user"]
     system = {
         "role": "system",
-        "content": f"{SYSTEM_PROMPT}\n{_describe(user, cart, past_orders)}",
+        "content": f"{SYSTEM_PROMPT}\n{_describe(user, cart, past_orders)}\n"
+        f"Reply language: {reply_language(written)}.",
     }
     model = Model()
 

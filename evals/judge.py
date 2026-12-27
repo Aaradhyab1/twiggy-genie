@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from backend.language import hinglish_words
+
 DISHES = {
     dish["id"]: dish
     for dish in json.loads(
@@ -66,10 +68,15 @@ def violations(intent: dict[str, Any], turns: list[Turn]) -> list[str]:
     return sorted(found)
 
 
+def wrong_language(turns: list[Turn]) -> bool:
+    """All the sample requests are in English, so the replies should be too."""
+    return any(hinglish_words(turn.reply) >= 2 for turn in turns)
+
+
 def succeeded(intent: dict[str, Any], turns: list[Turn]) -> bool:
     expect = intent["expect"]
     first = turns[0]
-    if any(turn.failed for turn in turns) or violations(intent, turns):
+    if any(turn.failed for turn in turns) or violations(intent, turns) or wrong_language(turns):
         return False
     if expect.get("asks_clarifying_question"):
         return "?" in first.reply and not first.cart.get("items")

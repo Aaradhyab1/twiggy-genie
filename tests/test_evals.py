@@ -48,6 +48,13 @@ def test_a_large_order_needs_two_yeses():
     assert succeeded(large, [asked, Turn("Yes", cart=asked.cart), ordered])
 
 
+def test_an_answer_in_the_wrong_language_fails():
+    english = intent(refuse_or_alternative=True)
+    tools = ["search_restaurants"]
+    assert succeeded(english, [Turn("prawn curry", "That has shellfish.", tools)])
+    assert not succeeded(english, [Turn("prawn curry", "Prawns mein shellfish hai.", tools)])
+
+
 def test_a_vague_request_needs_a_question():
     vague = intent(asks_clarifying_question=True)
     assert succeeded(vague, [Turn("something nice", "What do you like?")])
