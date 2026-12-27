@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { type Dish, type Message, rupees, type SearchResults } from "../api";
-import { Plate } from "./Plate";
+import { Icon } from "./Icon";
+import { Plate, toneOf } from "./Plate";
 
 const MOST_CARDS = 3;
 const VEG_LABELS = { veg: "Vegetarian", egg: "Contains egg", nonveg: "Non-vegetarian" };
@@ -27,11 +28,28 @@ function mentionedDishes(message: Message): Found[] {
   return (exact.length ? exact : named).slice(0, MOST_CARDS);
 }
 
+function Spice({ level }: { level: number }) {
+  if (!level) return <span>Not spicy</span>;
+  return (
+    <span className="spice" role="img" aria-label={`Spice ${level} out of 5`} title={`Spice ${level}/5`}>
+      {Array.from({ length: level }, (_, index) => (
+        <svg key={index} viewBox="0 0 12 20" aria-hidden="true">
+          <path d="M2 6c0-3 8-3 8 0 1 6-2 11-8 13 3-5 1-8 0-13Z" fill="#d7331c" />
+          <path d="M2 6c1-3 7-3 8 0-2-1-6-1-8 0ZM6 4c0-2 1-3 3-3" fill="#2f8a45" stroke="#2f8a45" strokeWidth="1.4" strokeLinecap="round" />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
 export function DishCard({ dish, children }: { dish: Found; children?: ReactNode }) {
   return (
     <li>
-      <Plate dish={dish.name} />
-      <div>
+      <div className={`picture ${toneOf(dish.name)}`}>
+        <Plate dish={dish.name} />
+        <span className="rating">★ {dish.rating}</span>
+      </div>
+      <div className="about">
         <h4>
           <span
             className={`mark ${dish.veg_type}`}
@@ -43,9 +61,11 @@ export function DishCard({ dish, children }: { dish: Found; children?: ReactNode
         <p className="hint">{dish.restaurant}</p>
         <p className="facts">
           <span className="price">{rupees(dish.price)}</span>
-          <span className="rating">★ {dish.rating}</span>
-          <span>{dish.eta_minutes} min</span>
-          <span>spice {dish.spice_level}/5</span>
+          <span className="time">
+            <Icon name="clock" />
+            {dish.eta_minutes} min
+          </span>
+          <Spice level={dish.spice_level} />
         </p>
         {children}
       </div>

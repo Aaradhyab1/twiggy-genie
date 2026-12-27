@@ -7,6 +7,7 @@ import {
   type Suggestions as Found,
 } from "../api";
 import { DishCard } from "./DishCards";
+import { Icon } from "./Icon";
 
 type CartProps = { cart: Cart | undefined; onCart: (cart: Cart) => void };
 
@@ -31,7 +32,8 @@ export function DishList({ dishes, cart, onCart }: CartProps & { dishes: Suggest
           const inCart = cart?.items.find((item) => item.dish_id === dish.id)?.quantity;
           return (
             <DishCard key={dish.id} dish={{ ...dish, restaurant: dish.restaurant_name }}>
-              <button onClick={() => add(dish, replaces)}>
+              <button className={inCart ? "add added" : "add"} onClick={() => add(dish, replaces)}>
+                {!replaces && <Icon name="plus" />}
                 {replaces
                   ? "Empty the cart and add this"
                   : inCart
@@ -61,15 +63,17 @@ export function Suggestions(cartProps: CartProps) {
 
   if (!found || !(found.usual || found.dishes.length)) return null;
   return (
-    <section>
+    <section className="suggestions">
       {found.usual && (
-        <>
+        <div>
           <h3>Your usual from {found.usual.restaurant_name}?</h3>
           <DishList dishes={[found.usual]} {...cartProps} />
-        </>
+        </div>
       )}
-      <h3>{found.title}</h3>
-      <DishList dishes={found.dishes} {...cartProps} />
+      <div>
+        <h3>{found.title}</h3>
+        <DishList dishes={found.dishes} {...cartProps} />
+      </div>
       {found.weather && (
         <p className="hint">
           Weather data by <a href="https://open-meteo.com/">Open-Meteo</a>

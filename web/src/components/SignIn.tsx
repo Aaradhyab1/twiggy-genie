@@ -1,7 +1,11 @@
 import { type FormEvent, useState } from "react";
 import { api, messageOf, type User } from "../api";
-import { Leaf, Plate } from "./Plate";
+import { Genie } from "./Genie";
+import { Plate } from "./Plate";
 import { NEW_PROFILE, ProfileFields } from "./ProfileForm";
+
+// The shared test login from the README, public on purpose.
+const DEMO = ["demo@twiggy.example", "dosa-for-two"] as const;
 
 export function SignIn({ onSignedIn }: { onSignedIn: (user: User) => void }) {
   const [isNew, setIsNew] = useState(false);
@@ -11,30 +15,35 @@ export function SignIn({ onSignedIn }: { onSignedIn: (user: User) => void }) {
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function signIn(request: () => Promise<User>) {
     setError("");
     setSending(true);
     try {
-      onSignedIn(
-        isNew ? await api.signUp(email, password, profile) : await api.logIn(email, password),
-      );
+      onSignedIn(await request());
     } catch (problem) {
       setError(messageOf(problem));
       setSending(false);
     }
   }
 
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    signIn(() => (isNew ? api.signUp(email, password, profile) : api.logIn(email, password)));
+  }
+
   return (
     <main className="sign-in">
       <header>
+        <p className="brand">Twiggy Genie</p>
         <h1>Say what you feel like eating.</h1>
-        <p>Twiggy Genie finds it, fills the cart, and orders only when you say yes.</p>
-        <Leaf>
-          {["Masala Dosa", "Paneer Butter Masala", "Veg Dum Biryani", "Gulab Jamun"].map((dish) => (
-            <Plate key={dish} dish={dish} />
-          ))}
-        </Leaf>
+        <p>Genie finds it, fills the cart, and orders only when you say yes.</p>
+        <div className="scene" aria-hidden="true">
+          <Plate dish="Veg Dum Biryani" />
+          <Plate dish="Masala Dosa" />
+          <Plate dish="Gulab Jamun" />
+          <Plate dish="Paneer Butter Masala" />
+          <Genie />
+        </div>
       </header>
 
       <form onSubmit={submit}>
@@ -70,6 +79,11 @@ export function SignIn({ onSignedIn }: { onSignedIn: (user: User) => void }) {
         <button className="primary" disabled={sending}>
           {isNew ? "Create account" : "Log in"}
         </button>
+        {!isNew && (
+          <button type="button" disabled={sending} onClick={() => signIn(() => api.logIn(...DEMO))}>
+            Look around with the demo account
+          </button>
+        )}
         <button
           type="button"
           className="link"

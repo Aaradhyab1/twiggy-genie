@@ -1,0 +1,114 @@
+.sign-in {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  align-items: center;
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  min-height: 100dvh;
+  padding: 3.5rem max(1.25rem, calc((100vw - 72rem) / 2));
+  border-top: 1.2rem solid var(--marigold);
+  background:
+    repeating-linear-gradient(112deg, transparent 0 46px, rgb(143 209 79 / 13%) 46px 48px),
+    linear-gradient(100deg, #0b4527, var(--banana-leaf) 55%, #187a45);
+}
+
+.sign-in::before {
+  top: 0;
+}
+
+.sign-in header {
+  display: grid;
+  gap: 0.9rem;
+  color: #ffffff;
+  font-size: 1.2rem;
+}
+
+.sign-in .brand {
+  font-family: "Baloo 2 Variable", system-ui, sans-serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.sign-in h1 {
+  color: var(--marigold);
+  font-size: clamp(2.4rem, 5.4vw, 4.3rem);
+  font-weight: 750;
+  line-height: 0.98;
+}
+
+.sign-in .scene {
+  height: 19rem;
+  max-width: 32rem;
+  margin-top: 0.5rem;
+}
+
+.sign-in .scene .plate:nth-of-type(1) {
+  left: 1rem;
+  width: 7rem;
+}
+
+.sign-in .scene .plate:nth-of-type(2) {
+  right: 1rem;
+  width: 8rem;
+}
+
+.sign-in .scene .plate:nth-of-type(3) {
+  right: 3rem;
+  width: 6rem;
+}
+
+.sign-in .scene .plate:nth-of-type(4) {
+  bottom: 0.5rem;
+  left: 2.6rem;
+  width: 6rem;
+}
+
+.sign-in form {
+  padding: 1.6rem;
+  border-radius: 1.5rem;
+  background: var(--surface);
+}
+
+.sign-in form h2 {
+  font-size: 1.7rem;
+}
+
+.sign-in form .link {
+  justify-self: center;
+}
+
+@media (max-width: 56rem) {
+  .sign-in {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 1.25rem;
+    padding: 2rem 0.9rem;
+  }
+
+  .sign-in header {
+    position: relative;
+    font-size: 1.05rem;
+  }
+
+  .sign-in h1 {
+    padding-right: 7rem;
+  }
+
+  .sign-in .scene {
+    position: absolute;
+    top: -0.4rem;
+    right: 0;
+    width: 7rem;
+    height: 8rem;
+    margin: 0;
+  }
+
+  .sign-in .scene .plate {
+    display: none;
+  }
+
+  .sign-in form {
+    width: 100%;
+    max-width: 30rem;
+  }
+}

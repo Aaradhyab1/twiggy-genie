@@ -1,0 +1,269 @@
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-height: 0;
+  margin-top: 1.75rem;
+  padding: 0 1rem 1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--surface);
+}
+
+.app:has(.chat) > main {
+  padding-bottom: 1.25rem;
+}
+
+.app:has(.chat) aside {
+  align-self: stretch;
+  margin-top: 1.75rem;
+  overflow-y: auto;
+}
+
+.chat > header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-inline: -1rem;
+  padding: 0.6rem 1rem;
+  border-bottom: 1.5px solid var(--line);
+}
+
+.genie-face {
+  flex-shrink: 0;
+  width: 2.4rem;
+  height: auto;
+  align-self: flex-start;
+  border-radius: 50%;
+}
+
+.chat-links {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.chat > header .chat-links {
+  margin-left: auto;
+}
+
+.log {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.1rem;
+  min-height: 0;
+  margin-inline: -1rem;
+  padding: 0.5rem 1rem;
+  overflow-y: auto;
+}
+
+article {
+  display: flex;
+  gap: 0.65rem;
+  max-width: min(100%, 42rem);
+}
+
+.said {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+article.user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 0.6rem 1rem;
+  border-radius: 1.2rem 1.2rem 0.25rem 1.2rem;
+  background: var(--banana-leaf);
+  color: #ffffff;
+}
+
+.assistant .text {
+  padding: 0.7rem 1rem;
+  border-radius: 0.25rem 1.2rem 1.2rem 1.2rem;
+  background: light-dark(#eef4ea, #21392c);
+}
+
+.said .dishes {
+  width: 100%;
+  max-width: 30rem;
+}
+
+.text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.thinking {
+  color: var(--quiet);
+}
+
+.thinking::after {
+  content: "…";
+}
+
+/* What Genie did, one step under another. */
+.tools {
+  width: 100%;
+  border: 1.5px solid var(--line);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.tool + .tool {
+  border-top: 1.5px solid var(--line);
+}
+
+.tool summary {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.tool summary::-webkit-details-marker {
+  display: none;
+}
+
+.tool summary::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  margin: 0 0.25rem 0 auto;
+  border: solid var(--quiet);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  transition: rotate 0.15s;
+}
+
+.tool[open] summary::after {
+  rotate: 225deg;
+}
+
+.tool summary:hover {
+  background: var(--leaf-soft);
+}
+
+.tool summary .icon {
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0.35rem;
+  border-radius: 50%;
+  background: var(--leaf-soft);
+  color: var(--leaf);
+}
+
+.tool.refused summary .icon {
+  background: var(--alert-soft);
+  color: var(--alert);
+}
+
+.what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  min-width: 0;
+}
+
+.tool code {
+  color: var(--quiet);
+  font-size: 0.8rem;
+}
+
+.short {
+  flex-basis: 100%;
+  color: var(--quiet);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.tool.refused strong,
+.tool.refused .short {
+  color: var(--alert);
+}
+
+.tool h3 {
+  margin: 0.4rem 0.75rem 0.2rem;
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+.tool pre {
+  max-height: 16rem;
+  margin: 0 0.75rem 0.75rem;
+  padding: 0.6rem;
+  border-radius: 0.6rem;
+  overflow: auto;
+  background: var(--page);
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat .ideas button {
+  border-color: var(--line);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tool.running .icon {
+    animation: pulse 0.9s ease-in-out infinite alternate;
+  }
+
+  .thinking {
+    animation: pulse 0.9s ease-in-out infinite alternate;
+  }
+
+  article:last-child {
+    animation: arrive 0.25s ease-out;
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 56rem) {
+  /* The chat fills a phone's screen. */
+  .app:not(.show-cart):has(.chat) > main {
+    padding: 0;
+  }
+
+  .chat {
+    margin-top: 0;
+    padding-bottom: 0.7rem;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .chat > header {
+    padding-top: 1.4rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  .assistant > .genie-face {
+    display: none;
+  }
+
+  .chat .composer button {
+    width: 2.75rem;
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+}

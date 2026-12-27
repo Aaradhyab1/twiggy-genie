@@ -1,0 +1,156 @@
+.dishes {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.dishes li {
+  display: grid;
+  grid-template-columns: 6.2rem minmax(0, 1fr);
+  border: 1.5px solid var(--line);
+  border-radius: 1.25rem;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.picture .plate {
+  width: 5.2rem;
+}
+
+.rating {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 0.6rem;
+  background: #ffffff;
+  color: #14633a;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem 0.9rem;
+}
+
+.about button {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-color: var(--leaf);
+  color: var(--leaf);
+}
+
+.about button:hover:enabled,
+.about .added {
+  background: var(--leaf-soft);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  margin-top: auto;
+  font-size: 0.95rem;
+}
+
+.facts .price {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.spice {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.spice svg {
+  width: 0.6rem;
+  height: 1rem;
+}
+
+.dishes.grid {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}
+
+.dishes.grid li {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 8rem 1fr;
+  transition: box-shadow 0.2s;
+}
+
+.dishes.grid li:hover {
+  box-shadow: var(--shadow);
+}
+
+.dishes.grid .picture {
+  place-items: start center;
+}
+
+.dishes.grid .picture .plate {
+  width: 9.6rem;
+  margin-top: 0.7rem;
+  transition: transform 0.4s;
+}
+
+.dishes.grid li:hover .plate {
+  transform: rotate(-12deg);
+}
+
+/* A single suggestion lies on its side. */
+.dishes.grid li:only-child {
+  grid-column: 1 / -1;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  grid-template-rows: auto;
+  max-width: 34rem;
+}
+
+/* The square-and-dot mark used on food packets in India. */
+.mark {
+  --mark: light-dark(#0b7a3b, #4fc583);
+  display: inline-block;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-right: 0.4rem;
+  border: 2px solid var(--mark);
+  background: radial-gradient(circle, var(--mark) 45%, transparent 50%);
+  vertical-align: -0.1rem;
+}
+
+.mark.egg {
+  --mark: light-dark(#b07d00, #e9bd4a);
+}
+
+.mark.nonveg {
+  --mark: light-dark(#8f2f14, #e98a6c);
+}
+
+@media (max-width: 40rem) {
+  .dishes.grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dishes.grid li,
+  .dishes.grid li:only-child {
+    grid-template-columns: 7rem minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+
+  .dishes.grid .picture {
+    place-items: center;
+  }
+
+  .dishes.grid .picture .plate {
+    width: 6.6rem;
+    margin-top: 1rem;
+  }
+}

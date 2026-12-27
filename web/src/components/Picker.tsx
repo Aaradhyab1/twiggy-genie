@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type Cart, messageOf, type Picks, type SuggestedDish } from "../api";
-import { Leaf, Plate } from "./Plate";
+import { Icon } from "./Icon";
+import { Plate } from "./Plate";
 import { DishList, Suggestions } from "./Suggestions";
 
-// Each cuisine, with the dish that's drawn for it.
+// Each cuisine, with the dish that's drawn for it and the colour behind it.
 const CUISINES = {
-  "South Indian": "Masala Dosa",
-  "North Indian": "Paneer Butter Masala",
-  Biryani: "Veg Dum Biryani",
-  "Street Food": "Pani Puri",
-  Chinese: "Veg Hakka Noodles",
-  Seafood: "Fish Fry",
-  Healthy: "Quinoa Salad",
-  Desserts: "Gulab Jamun",
+  "South Indian": ["Masala Dosa", "leaf"],
+  "North Indian": ["Paneer Butter Masala", "turmeric"],
+  Biryani: ["Veg Dum Biryani", "beet"],
+  "Street Food": ["Pani Puri", "chilli"],
+  Chinese: ["Veg Hakka Noodles", "chilli"],
+  Seafood: ["Fish Fry", "beet"],
+  Healthy: ["Quinoa Salad", "turmeric"],
+  Desserts: ["Gulab Jamun", "leaf"],
 };
 
 // Each option holds the search filters it stands for.
@@ -94,26 +95,33 @@ export function Picker(cartProps: { cart: Cart | undefined; onCart: (cart: Cart)
   }
 
   return (
-    <>
-      <Leaf>
-        {Object.entries(CUISINES).map(([name, dish]) => (
+    <div className="browse">
+      <div className="heading">
+        <h3>Or tap what you crave</h3>
+        <button className="surprise" onClick={surpriseMe}>
+          <Icon name="dice" />
+          {surprise ? "Something else" : "Surprise me"}
+        </button>
+      </div>
+      <div className="cuisines">
+        {Object.entries(CUISINES).map(([name, [dish, tone]]) => (
           <button
             key={name}
-            className="serving"
+            className={`cuisine ${tone}`}
             aria-pressed={cuisine === name}
             onClick={() => setCuisine(cuisine === name ? undefined : name)}
           >
+            <span>{name}</span>
             <Plate dish={dish} />
-            {name}
           </button>
         ))}
-      </Leaf>
+      </div>
 
       <section className="picker" aria-label="Narrow it down">
         {GROUPS.map(({ title, options }) => (
           <div key={title} role="group" aria-label={title}>
-            <h3>{title}</h3>
-            <div className="choices">
+            <h4>{title}</h4>
+            <div className="segments">
               {Object.keys(options).map((option) => (
                 <button
                   key={option}
@@ -126,16 +134,11 @@ export function Picker(cartProps: { cart: Cart | undefined; onCart: (cart: Cart)
             </div>
           </div>
         ))}
-        <div className="actions">
-          <button className="surprise" onClick={surpriseMe}>
-            {surprise ? "Something else" : "Surprise me"}
+        {anyChosen && (
+          <button className="link" onClick={clear}>
+            Clear choices
           </button>
-          {anyChosen && (
-            <button className="link" onClick={clear}>
-              Clear choices
-            </button>
-          )}
-        </div>
+        )}
       </section>
 
       {error && (
@@ -164,6 +167,6 @@ export function Picker(cartProps: { cart: Cart | undefined; onCart: (cart: Cart)
           </section>
         )}
       </div>
-    </>
+    </div>
   );
 }

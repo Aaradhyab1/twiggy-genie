@@ -1,0 +1,540 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#eef4ea, #0d1b14);
+  --surface: light-dark(#ffffff, #172b21);
+  --text: light-dark(#14291d, #edf1e4);
+  --heading: light-dark(#0c3a24, #ffd876);
+  --quiet: light-dark(#51655a, #a9bdb0);
+  --line: light-dark(#d4e0d3, #33503f);
+  --leaf: light-dark(#14633a, #7fd598);
+  --on-leaf: light-dark(#ffffff, #0a2013);
+  --leaf-soft: light-dark(#dcf0dd, #21452f);
+  --pink: light-dark(#c2185b, #ff8fb6);
+  --on-pink: light-dark(#ffffff, #3b0719);
+  --alert: light-dark(#a8200f, #ffac9f);
+  --alert-soft: light-dark(#fde7e2, #4a211b);
+  --notice: light-dark(#fff1c4, #45380f);
+  /* These stay the same in the dark. */
+  --marigold: #ffc233;
+  --ink: #0c3a24;
+  --banana-leaf: #0f5a33;
+  --turmeric: #ffb51f;
+  --beet: #b0134f;
+  --chilli: #d8431d;
+  --green: #1d7d47;
+  --shadow: 0 1px 2px rgb(12 58 36 / 8%), 0 6px 20px rgb(12 58 36 / 8%);
+  color: var(--text);
+  background: var(--page);
+  /* Baloo 2 also has Devanagari letters, for replies in Hindi. */
+  font-family: "Anek Latin Variable", "Baloo 2 Variable", system-ui, sans-serif;
+  line-height: 1.45;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+pre {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--heading);
+  font-family: "Baloo 2 Variable", system-ui, sans-serif;
+  line-height: 1.15;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  font-size: 1.4rem;
+}
+
+h3 {
+  font-size: 1.35rem;
+}
+
+h4 {
+  font-size: 1.05rem;
+}
+
+button,
+input,
+select {
+  min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    transform 0.15s;
+}
+
+button:hover:enabled {
+  border-color: var(--leaf);
+}
+
+button:active:enabled {
+  transform: scale(0.97);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+button[aria-pressed="true"] {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+:focus-visible {
+  outline: 3px solid var(--pink);
+  outline-offset: 2px;
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.primary {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--on-leaf);
+  font-weight: 650;
+}
+
+.primary:hover:enabled {
+  background: color-mix(in oklab, var(--leaf), black 14%);
+}
+
+.surprise {
+  border-color: var(--pink);
+  background: var(--pink);
+  color: var(--on-pink);
+  font-weight: 650;
+}
+
+.link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: light-dark(#0c4a2b, #9be3ac);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.round {
+  width: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+a {
+  color: inherit;
+}
+
+.hint {
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+.error {
+  color: var(--alert);
+}
+
+.price {
+  font-variant-numeric: tabular-nums;
+}
+
+.time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.time .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.page-message {
+  padding: 2rem;
+}
+
+/* The colours behind the food */
+
+.turmeric {
+  background: var(--turmeric);
+  color: var(--ink);
+}
+
+.beet {
+  background: var(--beet);
+  color: #ffffff;
+}
+
+.chilli {
+  background: var(--chilli);
+  color: #ffffff;
+}
+
+.leaf {
+  background: var(--green);
+  color: #ffffff;
+}
+
+/* Forms */
+
+form,
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+
+label {
+  display: grid;
+  gap: 0.3rem;
+}
+
+input,
+select {
+  width: 100%;
+  min-width: 0;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 0.3rem;
+  padding: 0;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+fieldset .choices {
+  margin-bottom: 0.4rem;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.8rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.8rem;
+  cursor: pointer;
+}
+
+.choice:has(:checked) {
+  border-color: var(--leaf);
+  background: var(--leaf-soft);
+}
+
+.choice input {
+  width: 1.1rem;
+  min-height: 0;
+  height: 1.1rem;
+  accent-color: var(--leaf);
+}
+
+.copy {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.composer {
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.4rem;
+  border: 1.5px solid var(--line);
+  border-radius: 1.2rem;
+  background: var(--surface);
+}
+
+.composer:focus-within {
+  border-color: var(--leaf);
+}
+
+.composer input {
+  border: 0;
+  background: none;
+  outline: none;
+}
+
+.composer button {
+  flex-shrink: 0;
+}
+
+.composer .speak {
+  border-color: transparent;
+  background: var(--leaf-soft);
+  color: var(--text);
+}
+
+.composer .speak[aria-pressed="true"] {
+  background: var(--pink);
+  color: var(--on-pink);
+}
+
+/* Page */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.app:has(.chat) {
+  height: 100dvh;
+}
+
+.app > header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: var(--marigold);
+}
+
+/* The scalloped edge of a food stall's awning. */
+.app > header::after,
+.join header::after,
+.sign-in::before {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 14px;
+  background:
+    radial-gradient(circle at 50% -4px, var(--marigold) 17px, transparent 17.5px) 0 0 / 60px 14px,
+    radial-gradient(circle at 50% -4px, #fff7e6 17px, transparent 17.5px) 30px 0 / 60px 14px;
+  pointer-events: none;
+}
+
+.app > header,
+.app > main {
+  padding-inline: max(1.25rem, calc((100vw - 80rem) / 2));
+}
+
+.app > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.35rem;
+}
+
+.app > header h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink);
+  font-weight: 750;
+}
+
+.app > header .genie-face {
+  align-self: center;
+  width: 2.6rem;
+}
+
+nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+nav button {
+  padding-inline: 0.8rem;
+  border-color: transparent;
+  background: none;
+  color: var(--ink);
+}
+
+nav button:hover:enabled {
+  border-color: transparent;
+  background: rgb(255 255 255 / 45%);
+}
+
+.app > main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 21.5rem;
+  gap: 1.75rem;
+  min-height: 0;
+  padding-bottom: 2rem;
+}
+
+aside {
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: 1rem;
+  align-self: start;
+}
+
+.app:has(.opening) aside {
+  position: sticky;
+  top: 5.5rem;
+  max-height: calc(100dvh - 6.5rem);
+  overflow-y: auto;
+  border-radius: 1.25rem;
+}
+
+.panel {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1.1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--surface);
+}
+
+.cart-bar {
+  display: none;
+}
+
+dialog {
+  width: min(32rem, calc(100vw - 1.5rem));
+  padding: 0 1.25rem 1.25rem;
+  border: 0;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  color: inherit;
+}
+
+dialog::backdrop {
+  background: rgb(4 24 14 / 65%);
+}
+
+dialog header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  padding-block: 1rem 0.6rem;
+  background: var(--surface);
+}
+
+@media (max-width: 56rem) {
+  .app > main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    padding-bottom: 1rem;
+  }
+
+  .app:not(.show-cart) aside,
+  .show-cart .chat,
+  .show-cart .opening {
+    display: none;
+  }
+
+  .app.show-cart {
+    height: auto;
+  }
+
+  .app.show-cart > main {
+    padding-top: 1.75rem;
+  }
+
+  .app.show-cart aside {
+    position: static;
+    align-self: start;
+    max-height: none;
+  }
+
+  .cart-bar {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    display: flex;
+    justify-content: flex-start;
+    min-height: 3.4rem;
+    padding-inline: 1.25rem;
+    border: 0;
+    border-radius: 1.1rem 1.1rem 0 0;
+    background: var(--leaf);
+    color: var(--on-leaf);
+    font-size: 1.05rem;
+  }
+
+  .cart-bar .price {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 40rem) {
+  .app > header,
+  .app > main {
+    padding-inline: 0.9rem;
+  }
+
+  nav button {
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  nav button span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -10,25 +10,23 @@ import {
   type User,
 } from "../api";
 import { DishCards } from "./DishCards";
+import { Genie, GenieFace } from "./Genie";
+import { Icon } from "./Icon";
 import { Picker } from "./Picker";
+import { Plate } from "./Plate";
 import { ALLERGENS, DIETS } from "./ProfileForm";
 import { ToolTrace } from "./ToolTrace";
-import {
-  canListen,
-  isUnfinished,
-  listen,
-  type Listening,
-  speak,
-  stopSpeaking,
-} from "../voice";
+import { canListen, listen, type Listening, speak, stopSpeaking } from "../voice";
 
 const IDEAS = [
   "Something spicy under ₹300 in 30 minutes",
   "Kuch halka khana hai, ₹250 ke andar",
   "Order a masala dosa for me",
 ];
+const FOLLOW_UPS = ["Something cheaper", "Thoda aur spicy", "What's in my cart?"];
 
 const VOICE_PROBLEMS: Record<string, string> = {
+  unsure: "Genie may have missed some of that. Finish it here and send it, or press Speak to try again.",
   "not-allowed":
     "Your browser is blocking the microphone. Allow it with the icon next to the web address, then try again.",
   "audio-capture": "No microphone found. Plug one in or check your sound settings.",
@@ -107,7 +105,7 @@ export function Chat({ user, cart, onCart, onEvent, onEditProfile }: Props) {
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [messages, picking]);
+  }, [messages, picking, busy]);
 
   async function send(text: string, spoken = false) {
     if (!text.trim() || busy) return;
@@ -143,11 +141,7 @@ export function Chat({ user, cart, onCart, onEvent, onEditProfile }: Props) {
     setListening(current);
     try {
       const heard = await current.heard;
-      if (isUnfinished(heard)) {
-        setVoiceError(`Genie only caught “${heard}”. Try again, or type the rest.`);
-      } else if (heard) {
-        send(heard, true);
-      }
+      if (heard) send(heard, true);
     } catch (reason) {
       setVoiceError(
         VOICE_PROBLEMS[String(reason)] ?? "Genie couldn't hear you. Try again, or type instead.",
@@ -189,12 +183,14 @@ export function Chat({ user, cart, onCart, onEvent, onEditProfile }: Props) {
         }}
       />
       {canListen && (
-        <button type="button" disabled={busy} aria-pressed={!!listening} onClick={talk}>
+        <button type="button" className="speak" disabled={busy} aria-pressed={!!listening} onClick={talk}>
+          <Icon name="mic" />
           {listening ? "Done" : "Speak"}
         </button>
       )}
       <button className="primary" disabled={busy || !draft.trim()}>
         {picking ? "Ask Genie" : "Send"}
+        <Icon name="send" />
       </button>
     </form>
   );
@@ -218,57 +214,86 @@ export function Chat({ user, cart, onCart, onEvent, onEditProfile }: Props) {
     const avoids = user.allergens.map((allergen) => ALLERGENS[allergen].toLowerCase());
     return (
       <section className="opening" aria-label="Choose or ask Genie">
-        {links}
-        <h2>What do you feel like eating?</h2>
-        {composer}
-        {problem}
-        <p className="rules">
-          {DIETS[user.diet]}
-          {avoids.length > 0 && <>, no {avoids.join(", no ")}</>}
-          {user.budget && <>, usually up to {rupees(user.budget)}</>}, in {user.city}.{" "}
-          <button className="link" onClick={onEditProfile}>
-            Change
-          </button>
-        </p>
-        <Picker cart={cart} onCart={onCart} />
-        <section>
-          <h3>Or ask Genie, in English, Hinglish or Hindi</h3>
-          <div className="choices">
-            {IDEAS.map((idea) => (
-              <button key={idea} disabled={busy} onClick={() => send(idea)}>
-                {idea}
+        <div className="hero">
+          <div className="ask">
+            {links}
+            <h2>What do you feel like eating?</h2>
+            {composer}
+            {problem}
+            <div className="ideas" role="group" aria-label="Try asking">
+              {IDEAS.map((idea) => (
+                <button key={idea} disabled={busy} onClick={() => send(idea)}>
+                  {idea}
+                </button>
+              ))}
+            </div>
+            <p className="rules">
+              Genie sticks to: {DIETS[user.diet].toLowerCase()}
+              {avoids.length > 0 && <>, no {avoids.join(", no ")}</>}
+              {user.budget && <>, usually up to {rupees(user.budget)}</>}, in {user.city}.{" "}
+              <button className="link" onClick={onEditProfile}>
+                Change
               </button>
-            ))}
+            </p>
           </div>
-        </section>
+          <div className="scene" aria-hidden="true">
+            <Plate dish="Veg Dum Biryani" />
+            <Plate dish="Masala Dosa" />
+            <Plate dish="Gulab Jamun" />
+            <Genie />
+          </div>
+        </div>
+        <Picker cart={cart} onCart={onCart} />
       </section>
     );
   }
 
+  const followUps = !busy && !waitingForYes && messages.at(-1)?.role === "assistant";
   return (
     <section className="chat" aria-label="Chat with Genie">
+      <header>
+        <GenieFace />
+        <h2>Genie</h2>
+        {links}
+      </header>
       <div className="log" role="log" aria-busy={busy} ref={log}>
         {messages.map((message, index) => (
           <article key={index} className={message.role}>
-            {message.tools.map((call) => (
-              <ToolTrace key={call.id} call={call} />
-            ))}
-            {message.text.trim() && <RichText text={message.text} />}
-            {message.role === "assistant" && <DishCards message={message} />}
-            {busy && index === messages.length - 1 && !message.text.trim() && (
-              <p className="hint">Genie is on it…</p>
-            )}
+            {message.role === "assistant" && <GenieFace />}
+            <div className="said">
+              {message.tools.length > 0 && (
+                <div className="tools">
+                  {message.tools.map((call) => (
+                    <ToolTrace key={call.id} call={call} />
+                  ))}
+                </div>
+              )}
+              {message.text.trim() && <RichText text={message.text} />}
+              {message.role === "assistant" && <DishCards message={message} />}
+              {busy && index === messages.length - 1 && !message.text.trim() && (
+                <p className="thinking">Genie is on it</p>
+              )}
+              {waitingForYes && index === messages.length - 1 && (
+                <button className="primary yes" onClick={() => send("Yes")}>
+                  <Icon name="check" />
+                  {waitingForYes}
+                </button>
+              )}
+            </div>
           </article>
         ))}
-        {waitingForYes && (
-          <button className="primary" onClick={() => send("Yes")}>
-            {waitingForYes}
-          </button>
-        )}
       </div>
+      {followUps && (
+        <div className="ideas" role="group" aria-label="Ask next">
+          {FOLLOW_UPS.map((idea) => (
+            <button key={idea} onClick={() => send(idea)}>
+              {idea}
+            </button>
+          ))}
+        </div>
+      )}
       {composer}
       {problem}
-      {links}
     </section>
   );
 }

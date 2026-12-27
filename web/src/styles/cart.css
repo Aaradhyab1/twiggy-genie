@@ -1,0 +1,230 @@
+/* An order on its way matters more than an empty cart. */
+.empty {
+  order: 1;
+  justify-items: center;
+  padding-block: 1.4rem 1.6rem;
+  text-align: center;
+}
+
+.empty-thali {
+  width: 10rem;
+}
+
+.panel > header {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.cart > header p {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.lines {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.lines li {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+  gap: 0.35rem 0.75rem;
+}
+
+.thumb {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  align-self: start;
+  height: 3.4rem;
+  border-radius: 0.9rem;
+}
+
+.thumb .plate {
+  width: 2.8rem;
+}
+
+.name {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.quantity {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 650;
+}
+
+.quantity > span {
+  min-width: 1.5rem;
+  text-align: center;
+}
+
+.quantity button {
+  width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  color: var(--leaf);
+}
+
+.quantity .icon {
+  width: 1rem;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 0.75rem;
+  border-top: 2px dashed var(--line);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.notice {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem;
+  border-radius: 0.9rem;
+  background: var(--notice);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+/* Order tracking */
+
+.order {
+  overflow: hidden;
+}
+
+.order > header {
+  margin: -1.1rem -1.1rem 0;
+  padding: 1rem 1.1rem;
+  background: var(--marigold);
+  color: var(--ink);
+}
+
+.order > header h2 {
+  color: inherit;
+  font-size: 1.6rem;
+}
+
+.road {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.7rem;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  height: 2.2rem;
+  margin-inline: 1.1rem;
+  background: linear-gradient(90deg, var(--ink) 55%, transparent 55%) 0 100% / 14px 3px repeat-x;
+}
+
+.rider {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  translate: -50% 0;
+}
+
+.rider .icon {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+}
+
+.rider.delivered {
+  left: 100%;
+}
+
+.rider.out_for_delivery {
+  left: 50%;
+}
+
+.steps li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding-bottom: 0.8rem;
+  color: var(--quiet);
+}
+
+.steps li:last-child {
+  padding-bottom: 0;
+}
+
+.steps .icon {
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0.35rem;
+  border-radius: 50%;
+  background: var(--page);
+}
+
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 1.9rem;
+  bottom: 0;
+  left: calc(0.95rem - 1px);
+  width: 2px;
+  background: var(--line);
+}
+
+.steps time {
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: 0.9rem;
+}
+
+.steps .reached {
+  color: inherit;
+}
+
+.steps .reached .icon {
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.steps [aria-current] {
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rider.out_for_delivery {
+    animation: ride linear both;
+  }
+
+  .steps [aria-current] .icon {
+    animation: glow 1.4s ease-out infinite;
+  }
+}
+
+@keyframes ride {
+  from {
+    left: 0;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+@keyframes glow {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--leaf), transparent 45%);
+  }
+  to {
+    box-shadow: 0 0 0 0.6rem transparent;
+  }
+}

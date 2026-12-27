@@ -1,3 +1,5 @@
+import { isHinglish, toHindi } from "./hinglish";
+
 // Browsers build this in, but TypeScript doesn't describe it, and Chrome uses a prefix.
 type Recognition = {
   lang: string;
@@ -6,7 +8,7 @@ type Recognition = {
   start: () => void;
   stop: () => void;
   abort: () => void;
-  onresult: (event: { results: ArrayLike<{ 0: { transcript: string } }> }) => void;
+  onresult: (event: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void;
   onerror: (event: { error: string }) => void;
   onend: () => void;
 };
@@ -17,26 +19,38 @@ export const canListen = !!SpeechRecognition;
 
 const FIRST_WORD_MS = 9000;
 const PAUSE_MS = 2200;
+// The browser is still working out the last word.
+const UNSURE_PAUSE_MS = 5000;
 const LONGEST_MS = 60000;
 // The start of a sentence, or a sound made while thinking.
 const UNFINISHED =
   /^(a|an|the|and|um+|uh+|h?mm+|i|i'd|i'm|i am|i want|i want to|i need|i would|i would like|i'd like|i would like to|i'd like to|can|can you|please|get|get me|order|mujhe|mujhko|main|mai|mera|ek)$/i;
 
-export const isUnfinished = (text: string) => UNFINISHED.test(text.replace(/[.,…]+$/, "").trim());
+// Anything else this short is probably a word that got cut off, such as "Bir" for "Biryani".
+const SHORT_WORDS =
+  /^(yes|yep|yup|no|ok|haa?n|ha|ji|na|nah|one|two|six|ten|ek|do|teen|egg|veg|dal|pav|hi|hey|aur|bas|\d+)$/i;
 
-/** Joins the phrases. Chrome on Android repeats the earlier words in each new one. */
+function isUnfinished(text: string) {
+  const words = text.replace(/[.,…?!]+$/, "").trim();
+  return UNFINISHED.test(words) || (/^[a-z\d]{1,3}$/i.test(words) && !SHORT_WORDS.test(words));
+}
+
+/** Joins the phrases. Some browsers repeat the earlier words, or half a word, in each new one. */
 function join(phrases: string[]) {
   const kept: string[] = [];
   for (const phrase of phrases.map((text) => text.trim()).filter(Boolean)) {
     const last = kept.at(-1)?.toLowerCase();
-    if (last && `${phrase.toLowerCase()} `.startsWith(`${last} `)) kept.pop();
+    const next = phrase.toLowerCase();
+    if (last && (`${next} `.startsWith(`${last} `) || (last.length > 2 && next.startsWith(last)))) {
+      kept.pop();
+    }
     kept.push(phrase);
   }
   return kept.join(" ");
 }
 
 export type Listening = {
-  /** Everything that was said, once the speaker stops. Empty after a silence. */
+  /** Everything that was said, once the speaker stops. Fails with "unsure" if it may be cut off. */
   heard: Promise<string>;
   finish: () => void;
   cancel: () => void;
@@ -53,6 +67,7 @@ export function listen(onWords: (soFar: string) => void): Listening {
 
   let earlier = "";
   let words = "";
+  let sure = true;
   let finishing = false;
   let settled = false;
   let recognition: Recognition;
@@ -64,6 +79,7 @@ export function listen(onWords: (soFar: string) => void): Listening {
     clearTimeout(longest);
     recognition.abort();
     if (problem) fail(problem);
+    else if (words && (!sure || isUnfinished(words))) fail("unsure");
     else settle(words);
   }
 
@@ -73,7 +89,7 @@ export function listen(onWords: (soFar: string) => void): Listening {
     clearTimeout(pause);
     recognition.stop();
     // The last words can still arrive after stopping.
-    setTimeout(end, 1000);
+    setTimeout(end, 3000);
   }
 
   function start() {
@@ -84,12 +100,14 @@ export function listen(onWords: (soFar: string) => void): Listening {
     recognition.onresult = ({ results }) => {
       if (settled) return;
       const latest = join([earlier, ...Array.from(results, (result) => result[0].transcript)]);
-      if (latest === words) return;
+      const nowSure = Array.from(results).every((result) => result.isFinal);
+      if (latest === words && nowSure === sure) return;
       words = latest;
+      sure = nowSure;
       onWords(words);
       if (finishing) return;
       clearTimeout(pause);
-      pause = setTimeout(finish, isUnfinished(words) ? PAUSE_MS * 2 : PAUSE_MS);
+      pause = setTimeout(finish, !sure || isUnfinished(words) ? UNSURE_PAUSE_MS : PAUSE_MS);
     };
     recognition.onerror = ({ error }) => {
       if (error !== "no-speech" && error !== "aborted") end(error);
@@ -126,12 +144,10 @@ export function listen(onWords: (soFar: string) => void): Listening {
 }
 
 const LONGEST_SPOKEN = 260;
-const HINGLISH =
-  /\b(aap|aapka|aapke|aapki|aur|hai|hain|haan|nahi|nahin|kya|kaunsa|kuch|karun|karoon|karna|kar|dun|doon|chahiye|chahte|mein|mera|liye|wala|wali|yeh|ye|bhi|sirf|theek|thik|ke|ki|ka|ko|se|raha|gaya|gayi)\b/gi;
-
 /** Reads well aloud: no symbols, and no long lists. */
 export function forSpeech(text: string) {
-  const inHindi = /[\u0900-\u097F]/.test(text);
+  const hinglish = isHinglish(text);
+  const inHindi = hinglish || /[\u0900-\u097F]/.test(text);
   const sentences = text
     .replace(/₹\s?([\d,]+)/g, (_, amount: string) => `${amount.replaceAll(",", "")} ${inHindi ? "रुपये" : "rupees"}`)
     .replace(/\((regular|large|small|medium|half|full)\)/gi, "")
@@ -154,20 +170,18 @@ export function forSpeech(text: string) {
   // A question at the end is what Genie is waiting for.
   const last = sentences.at(-1);
   if (last?.endsWith("?") && short.length < sentences.length) short.push(last);
-  return short;
+  return hinglish ? short.map(toHindi) : short;
 }
 
 /** The most natural voice on this device for the language of the text. */
 export function pickVoice(voices: SpeechSynthesisVoice[], text: string) {
-  const hindi = /[\u0900-\u097F]/.test(text);
-  const hinglish = (text.match(HINGLISH)?.length ?? 0) >= 2;
+  const hindi = isHinglish(text) || /[\u0900-\u097F]/.test(text);
   function score({ name, lang }: SpeechSynthesisVoice) {
     const language = lang.replace("_", "-").toLowerCase();
     const isHindi = language.startsWith("hi");
     if (!isHindi && (hindi || !language.startsWith("en"))) return 0;
     const quality = /natural|neural|premium|enhanced|siri/i.test(name) ? 3 : /google/i.test(name) ? 2 : 1;
-    const indian = language === "en-in";
-    const accent = hinglish ? (isHindi ? 3 : indian ? 2 : 0) : indian ? 3 : isHindi ? 2 : 1;
+    const accent = language === "en-in" ? 3 : isHindi ? 2 : 1;
     return quality * 2 + accent;
   }
   return voices.filter(score).sort((a, b) => score(b) - score(a))[0];
@@ -197,11 +211,14 @@ export async function speak(text: string) {
   const mine = latestSpeech;
   const voice = pickVoice(await loadVoices(), text);
   if (mine !== latestSpeech) return;
+  const inHindi = isHinglish(text) || /[\u0900-\u097F]/.test(text);
+  // Without a Hindi voice, Hindi comes out as gibberish.
+  const sentences = inHindi && !voice ? ["The answer is on your screen."] : forSpeech(text);
   // One sentence at a time, because Chrome cuts off a long one.
-  for (const sentence of forSpeech(text)) {
+  for (const sentence of sentences) {
     const speech = new SpeechSynthesisUtterance(sentence);
     if (voice) speech.voice = voice;
-    speech.lang = voice?.lang ?? (/[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN");
+    speech.lang = voice?.lang ?? "en-IN";
     window.speechSynthesis.speak(speech);
   }
 }

@@ -223,35 +223,44 @@ const BY_NAME: [RegExp, keyof typeof FOOD][] = [
   [/dal/, "dal"],
 ];
 
-/** A drawing of a dish. It's decoration, so screen readers skip it. */
-export function Plate({ dish }: { dish: string }) {
+type Kind = keyof typeof FOOD;
+
+// The colour behind a dish, chosen so the food stands out from it.
+const TONES: Record<Kind, "turmeric" | "beet" | "leaf" | "chilli"> = {
+  dosa: "leaf",
+  idli: "chilli",
+  vada: "leaf",
+  curry: "turmeric",
+  meat: "turmeric",
+  dal: "leaf",
+  rice: "beet",
+  noodles: "chilli",
+  puri: "beet",
+  bread: "leaf",
+  roll: "beet",
+  fish: "turmeric",
+  salad: "chilli",
+  jamun: "beet",
+  custard: "leaf",
+  slab: "turmeric",
+  thali: "beet",
+};
+
+function kindOf(dish: string): Kind {
   const name = dish.toLowerCase();
-  const kind = BY_NAME.find(([pattern]) => pattern.test(name))?.[1] ?? "curry";
-  return (
-    <svg className="plate" viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="52" r="48" fill="#000" opacity=".12" />
-      <circle cx="50" cy="50" r="48" fill="#e3e8ea" />
-      <circle cx="50" cy="50" r="42" fill="#f6f8f8" />
-      {FOOD[kind]}
-    </svg>
-  );
+  return BY_NAME.find(([pattern]) => pattern.test(name))?.[1] ?? "curry";
 }
 
-/** A cut banana leaf to serve things on. */
-export function Leaf({ children }: { children: ReactNode }) {
-  const veins = Array.from({ length: 15 }, (_, index) => 90 + index * 50);
+export const toneOf = (dish: string) => TONES[kindOf(dish)];
+
+/** A drawing of a dish. It's decoration, so screen readers skip it. */
+export function Plate({ dish }: { dish: string }) {
   return (
-    <div className="leaf">
-      <svg viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M800 0v300H170C70 300 0 240 0 150S70 0 170 0Z" fill="#1c7a45" />
-        <g fill="none" stroke="#2f9458" strokeWidth="2">
-          {veins.map((x) => (
-            <path key={x} d={`M${x} 150q30-90 85-146M${x} 150q30 90 85 146`} />
-          ))}
-        </g>
-        <path d="M0 150h800" stroke="#a6d86f" strokeWidth="5" />
-      </svg>
-      <div className="servings">{children}</div>
-    </div>
+    <svg className="plate" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="52" r="48" fill="#000" opacity=".16" />
+      <circle cx="50" cy="50" r="48" fill="#dfe6e2" />
+      <circle cx="50" cy="50" r="42" fill="#f9fbf8" />
+      {FOOD[kindOf(dish)]}
+    </svg>
   );
 }

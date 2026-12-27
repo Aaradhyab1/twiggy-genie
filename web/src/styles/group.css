@@ -1,0 +1,50 @@
+.share {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.join {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 0 1.25rem 2.5rem;
+}
+
+/* The same awning as the rest of the site, across the whole window. */
+.join header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-inline: calc(50% - 50vw);
+  padding: 0.7rem max(1.25rem, calc((100vw - 62rem) / 2 + 1.25rem));
+  background: var(--marigold);
+}
+
+.join h1 {
+  color: var(--ink);
+  font-size: clamp(1.3rem, 4vw, 1.8rem);
+}
+
+.join .genie-face {
+  align-self: center;
+}
+
+.join > :not(header) {
+  margin-top: 0.75rem;
+}
+
+.join form {
+  width: 100%;
+  max-width: 34rem;
+}
+
+.join h2 {
+  margin-bottom: 0.7rem;
+}
+
+.join .panel h2 {
+  margin: 0;
+}
