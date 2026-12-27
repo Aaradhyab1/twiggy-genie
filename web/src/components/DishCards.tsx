@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { type Dish, type Message, rupees, type SearchResults } from "../api";
 import { Icon } from "./Icon";
 import { Plate, toneOf } from "./Plate";
@@ -8,8 +8,27 @@ const VEG_LABELS = { veg: "Vegetarian", egg: "Contains egg", nonveg: "Non-vegeta
 
 type Found = Dish & { restaurant: string };
 
+const VERSION = /\s*\((Regular|Large|Combo|Special)\)$/;
+const nameOf = (dish: Dish) => dish.name.replace(VERSION, "");
+const versionOf = (dish: Dish) => dish.name.match(VERSION)?.[1] ?? "Standard";
+
+const looksLike = (one: Dish, other: Dish) =>
+  versionOf(one) === versionOf(other) && one.price === other.price;
+
+/** Puts the versions of one dish at one restaurant together, such as Regular and Large. */
+export function groupVersions<T extends Dish & { restaurant?: string }>(dishes: T[]): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const dish of dishes) {
+    const key = `${dish.restaurant}|${nameOf(dish)}`;
+    const versions = groups.get(key) ?? [];
+    if (!versions.some(({ id }) => id === dish.id)) versions.push(dish);
+    groups.set(key, versions);
+  }
+  return [...groups.values()];
+}
+
 /** The dishes from the last search that Genie's reply talks about. */
-function mentionedDishes(message: Message): Found[] {
+function mentionedDishes(message: Message): Found[][] {
   const search = message.tools.findLast((tool) => tool.name === "search_restaurants" && tool.ok);
   if (!search) return [];
   const results = search.result as SearchResults;
@@ -25,7 +44,11 @@ function mentionedDishes(message: Message): Found[] {
     text.includes(dish.name.replace(/\s*\(.*\)$/, "").toLowerCase()),
   );
   const exact = named.filter((dish) => text.includes(dish.restaurant.toLowerCase()));
-  return (exact.length ? exact : named).slice(0, MOST_CARDS);
+  // The price tells which version Genie means, so that one is shown first.
+  const isPriced = (dish: Found) => text.replaceAll(",", "").includes(`₹${dish.price}`);
+  return groupVersions(exact.length ? exact : named)
+    .map((versions) => versions.toSorted((a, b) => Number(isPriced(b)) - Number(isPriced(a))))
+    .slice(0, MOST_CARDS);
 }
 
 function Spice({ level }: { level: number }) {
@@ -42,7 +65,11 @@ function Spice({ level }: { level: number }) {
   );
 }
 
-export function DishCard({ dish, children }: { dish: Found; children?: ReactNode }) {
+type CardProps = { versions: Found[]; children?: (dish: Found) => ReactNode };
+
+export function DishCard({ versions, children }: CardProps) {
+  const [chosen, setChosen] = useState(versions[0].id);
+  const dish = versions.find(({ id }) => id === chosen) ?? versions[0];
   return (
     <li>
       <div className={`picture ${toneOf(dish.name)}`}>
@@ -56,7 +83,7 @@ export function DishCard({ dish, children }: { dish: Found; children?: ReactNode
             role="img"
             aria-label={VEG_LABELS[dish.veg_type]}
           />
-          {dish.name}
+          {versions.length > 1 ? nameOf(dish) : dish.name}
         </h4>
         <p className="hint">{dish.restaurant}</p>
         <p className="facts">
@@ -67,7 +94,22 @@ export function DishCard({ dish, children }: { dish: Found; children?: ReactNode
           </span>
           <Spice level={dish.spice_level} />
         </p>
-        {children}
+        {versions.length > 1 && (
+          <div className="versions" role="group" aria-label={`Versions of ${nameOf(dish)}`}>
+            {versions.map((version) => (
+              <button
+                key={version.id}
+                aria-pressed={version === dish}
+                onClick={() => setChosen(version.id)}
+              >
+                {versionOf(version)} {rupees(version.price)}
+                {versions.some((other) => other !== version && looksLike(other, version)) &&
+                  ` · ★ ${version.rating}`}
+              </button>
+            ))}
+          </div>
+        )}
+        {children?.(dish)}
       </div>
     </li>
   );
@@ -78,8 +120,8 @@ export function DishCards({ message }: { message: Message }) {
   if (!dishes.length) return null;
   return (
     <ul className="dishes">
-      {dishes.map((dish) => (
-        <DishCard key={dish.id} dish={dish} />
+      {dishes.map((versions) => (
+        <DishCard key={versions[0].id} versions={versions} />
       ))}
     </ul>
   );

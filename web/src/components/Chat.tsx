@@ -243,7 +243,8 @@ export function Chat({ user, cart, onCart, onEvent, onEditProfile }: Props) {
             <Genie />
           </div>
         </div>
-        <Picker cart={cart} onCart={onCart} />
+        {/* A new profile can change every dish shown. */}
+        <Picker key={JSON.stringify(user)} cart={cart} onCart={onCart} />
       </section>
     );
   }

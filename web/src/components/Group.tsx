@@ -1,6 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { api, type Cart, type Diet, type Dish, rupees } from "../api";
-import { DishCard } from "./DishCards";
+import { DishCard, groupVersions } from "./DishCards";
 import { GenieFace } from "./Genie";
 import { ALLERGENS, DIETS } from "./ProfileForm";
 
@@ -274,11 +274,15 @@ export function JoinGroup({ code }: { code: string }) {
             <h2>Dishes that suit you and the group</h2>
             {!group.dishes.length && <p>Nothing on this menu suits everyone.</p>}
             <ul className="dishes grid">
-              {group.dishes.map((dish) => (
-                <DishCard key={dish.id} dish={{ ...dish, restaurant: group.restaurant_name }}>
-                  <button disabled={busy} onClick={() => add(dish)}>
-                    Add for {friend}
-                  </button>
+              {groupVersions(
+                group.dishes.map((dish) => ({ ...dish, restaurant: group.restaurant_name })),
+              ).map((versions) => (
+                <DishCard key={versions[0].id} versions={versions}>
+                  {(dish) => (
+                    <button disabled={busy} onClick={() => add(dish)}>
+                      Add for {friend}
+                    </button>
+                  )}
                 </DishCard>
               ))}
             </ul>
