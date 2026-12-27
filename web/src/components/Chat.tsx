@@ -13,13 +13,27 @@ import { DishCards } from "./DishCards";
 import { Picker } from "./Picker";
 import { ALLERGENS, DIETS } from "./ProfileForm";
 import { ToolTrace } from "./ToolTrace";
-import { canListen, listen, speak } from "../voice";
+import {
+  canListen,
+  isUnfinished,
+  listen,
+  type Listening,
+  speak,
+  stopSpeaking,
+} from "../voice";
 
 const IDEAS = [
   "Something spicy under ₹300 in 30 minutes",
   "Kuch halka khana hai, ₹250 ke andar",
   "Order a masala dosa for me",
 ];
+
+const VOICE_PROBLEMS: Record<string, string> = {
+  "not-allowed":
+    "Your browser is blocking the microphone. Allow it with the icon next to the web address, then try again.",
+  "audio-capture": "No microphone found. Plug one in or check your sound settings.",
+  network: "Your browser's speech service can't be reached. Check your connection, or type instead.",
+};
 
 function withEvent(message: Message, event: ChatEvent): Message {
   switch (event.type) {
@@ -76,7 +90,7 @@ export function Chat({ user, cart, onCart, onEvent, onEditProfile }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  const [listening, setListening] = useState(false);
+  const [listening, setListening] = useState<Listening>();
   const [browsing, setBrowsing] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const log = useRef<HTMLDivElement>(null);
@@ -87,12 +101,17 @@ export function Chat({ user, cart, onCart, onEvent, onEditProfile }: Props) {
     api.messages().then(setMessages, () => {});
   }, []);
 
+  // Turns the microphone off when leaving the page.
+  useEffect(() => () => listening?.cancel(), [listening]);
+  useEffect(() => stopSpeaking, []);
+
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [messages, picking]);
 
   async function send(text: string, spoken = false) {
     if (!text.trim() || busy) return;
+    stopSpeaking();
     setDraft("");
     setBrowsing(false);
     setBusy(true);
@@ -117,15 +136,24 @@ export function Chat({ user, cart, onCart, onEvent, onEditProfile }: Props) {
   }
 
   async function talk() {
-    setListening(true);
+    if (listening) return listening.finish();
     setVoiceError("");
+    setDraft("");
+    const current = listen(setDraft);
+    setListening(current);
     try {
-      const heard = await listen();
-      if (heard) send(heard, true);
-    } catch {
-      setVoiceError("Genie couldn't hear you. Check that this site can use your microphone.");
+      const heard = await current.heard;
+      if (isUnfinished(heard)) {
+        setVoiceError(`Genie only caught “${heard}”. Try again, or type the rest.`);
+      } else if (heard) {
+        send(heard, true);
+      }
+    } catch (reason) {
+      setVoiceError(
+        VOICE_PROBLEMS[String(reason)] ?? "Genie couldn't hear you. Try again, or type instead.",
+      );
     } finally {
-      setListening(false);
+      setListening(undefined);
     }
   }
 
@@ -137,21 +165,32 @@ export function Chat({ user, cart, onCart, onEvent, onEditProfile }: Props) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    send(draft);
+    if (listening) listening.finish();
+    else send(draft);
   }
 
   const composer = (
     <form className="composer" onSubmit={submit}>
       <input
         aria-label="Message to Genie"
-        placeholder={picking ? "Kuch spicy, under ₹300…" : "Tell Genie what you want"}
+        placeholder={
+          listening
+            ? "Listening…"
+            : picking
+              ? "Kuch spicy, under ₹300…"
+              : "Tell Genie what you want"
+        }
         maxLength={1000}
         value={draft}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => {
+          // Typing takes over from talking.
+          listening?.cancel();
+          setDraft(event.target.value);
+        }}
       />
       {canListen && (
-        <button type="button" disabled={busy || listening} onClick={talk}>
-          {listening ? "Listening…" : "Speak"}
+        <button type="button" disabled={busy} aria-pressed={!!listening} onClick={talk}>
+          {listening ? "Done" : "Speak"}
         </button>
       )}
       <button className="primary" disabled={busy || !draft.trim()}>
