@@ -51,6 +51,8 @@ export type Order = {
   total: number;
   address: string;
   placed_at: string;
+  eta_minutes: number;
+  timeline: { status: OrderStatus; at: string }[];
 };
 
 export type Dish = {
