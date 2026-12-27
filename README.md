@@ -185,9 +185,9 @@ Genie answered English requests in Hinglish. The first run didn't catch it, beca
 
 ## AI usage log
 
-| Area | My part | Where Claude helped |
+| Area | My part | How I used Claude |
 | --- | --- | --- |
 | Product | Set the scope and feature priorities, and settled the budget rules | Analysed the dataset and drafted the product definition |
 | Stack | Chose Python, React, Neon and Vercel | Compared the options |
-| Code | Manage the repository and commits | Wrote and tested the backend, the MCP server, the chat agent, the web pages with their artwork, and the eval script |
+| Code | Directed the features and design, tested the live site, and managed the repository and commits | Used for coding and testing across the backend, MCP server, chat agent, web pages and evals |
 | Docs | Set what they should cover | Drafted the README and architecture document |
