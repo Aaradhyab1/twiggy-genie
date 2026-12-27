@@ -1,5 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, type Cart, messageOf, type Order, type Preview, rupees } from "../api";
+import { EmptyThali } from "./Genie";
+import { ShareCart } from "./Group";
+import { Icon } from "./Icon";
+import { Plate, toneOf } from "./Plate";
 
 type Props = {
   cart: Cart;
@@ -13,6 +17,13 @@ export function CartPanel({ cart, onCart, onOrder }: Props) {
   const [overLimit, setOverLimit] = useState<{ dishId: string; quantity: number; total: number }>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const review = useRef<HTMLDivElement>(null);
+
+  // A full cart can push the last step out of sight.
+  useEffect(() => {
+    if (preview) review.current?.scrollIntoView({ block: "nearest" });
+  }, [preview, asking]);
 
   // A preview only covers the cart it was made for.
   useEffect(() => {
@@ -53,24 +64,35 @@ export function CartPanel({ cart, onCart, onOrder }: Props) {
 
   if (!cart.items.length) {
     return (
-      <section className="panel">
-        <h2>Cart</h2>
-        <p className="hint">Nothing here yet. Tap a dish or ask Genie for one.</p>
+      <section className="panel empty">
+        <EmptyThali />
+        <h2>Your thali is empty</h2>
+        <p className="hint">Tap a dish or ask Genie for one. Nothing is ordered until you say yes.</p>
       </section>
     );
   }
 
   return (
-    <section className="panel" aria-busy={busy}>
-      <h2>Cart</h2>
-      <p>
-        {cart.restaurant?.name}
-        {cart.eta_minutes !== null && <> · about {cart.eta_minutes} min</>}
-      </p>
+    <section className="panel cart" aria-busy={busy}>
+      <header>
+        <h2>Your cart</h2>
+        <p>
+          {cart.restaurant?.name}
+          {cart.eta_minutes !== null && (
+            <span className="time">
+              <Icon name="clock" />
+              {cart.eta_minutes} min
+            </span>
+          )}
+        </p>
+      </header>
       <ul className="lines">
         {cart.items.map((item) => (
           <li key={item.dish_id}>
-            <span>{item.name}</span>
+            <span className={`thumb ${toneOf(item.name)}`}>
+              <Plate dish={item.name} />
+            </span>
+            <span className="name">{item.name}</span>
             <span className="price">{rupees(item.line_total)}</span>
             <span className="quantity">
               <button
@@ -78,15 +100,15 @@ export function CartPanel({ cart, onCart, onOrder }: Props) {
                 disabled={busy}
                 onClick={() => changeQuantity(item, item.quantity - 1)}
               >
-                −
+                <Icon name="minus" />
               </button>
-              {item.quantity}
+              <span aria-live="polite">{item.quantity}</span>
               <button
                 aria-label={`One more ${item.name}`}
                 disabled={busy}
                 onClick={() => changeQuantity(item, item.quantity + 1)}
               >
-                +
+                <Icon name="plus" />
               </button>
             </span>
           </li>
@@ -96,6 +118,7 @@ export function CartPanel({ cart, onCart, onOrder }: Props) {
         <span>Total</span>
         <span className="price">{rupees(cart.total)}</span>
       </p>
+      <ShareCart cart={cart} onCart={onCart} />
       {cart.order_limit && <p className="hint">Your limit for this order: {rupees(cart.order_limit)}</p>}
 
       {overLimit && (
@@ -134,7 +157,7 @@ export function CartPanel({ cart, onCart, onOrder }: Props) {
         </button>
       )}
       {preview && (
-        <div className="notice" role="status">
+        <div className="notice" role="status" ref={review}>
           <p>
             Delivering to <strong>{preview.address}</strong>
           </p>

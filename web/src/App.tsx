@@ -7,17 +7,26 @@ import {
   messageOf,
   type Order,
   type Preview,
+  rupees,
   type User,
 } from "./api";
 import { CartPanel } from "./components/CartPanel";
 import { Chat } from "./components/Chat";
 import { ConnectAssistant } from "./components/ConnectAssistant";
 import { Dialog } from "./components/Dialog";
+import { GenieFace } from "./components/Genie";
+import { JoinGroup } from "./components/Group";
+import { Icon } from "./components/Icon";
 import { OrderCard } from "./components/OrderCard";
 import { EditProfile } from "./components/ProfileForm";
 import { SignIn } from "./components/SignIn";
 
 export default function App() {
+  const code = new URLSearchParams(window.location.search).get("join");
+  return code ? <JoinGroup code={code} /> : <Twiggy />;
+}
+
+function Twiggy() {
   // undefined until we know whether someone is logged in.
   const [user, setUser] = useState<User | null>();
   const [error, setError] = useState("");
@@ -74,17 +83,27 @@ function Home({ user, onUser }: { user: User; onUser: (user: User | null) => voi
   }
 
   const count = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
+  const tracking = order && order.status !== "DELIVERED" && order.status !== "CANCELLED";
   return (
     <div className={showCart ? "app show-cart" : "app"}>
       <header>
-        <h1>Twiggy Genie</h1>
+        <h1>
+          <GenieFace />
+          Twiggy Genie
+        </h1>
         <nav>
-          <button className="cart-toggle" onClick={() => setShowCart(!showCart)}>
-            {showCart ? "Back" : `Cart (${count})`}
+          <button aria-label="Profile" onClick={() => setOpen("profile")}>
+            <Icon name="person" />
+            <span>Profile</span>
           </button>
-          <button onClick={() => setOpen("profile")}>Profile</button>
-          <button onClick={() => setOpen("connect")}>Connect</button>
-          <button onClick={logOut}>Log out</button>
+          <button aria-label="Connect" onClick={() => setOpen("connect")}>
+            <Icon name="plug" />
+            <span>Connect</span>
+          </button>
+          <button aria-label="Log out" onClick={logOut}>
+            <Icon name="leave" />
+            <span>Log out</span>
+          </button>
         </nav>
       </header>
 
@@ -107,9 +126,28 @@ function Home({ user, onUser }: { user: User; onUser: (user: User | null) => voi
               }}
             />
           )}
-          {order && <OrderCard order={order} onChange={setOrder} />}
+          {order && <OrderCard key={order.id} order={order} onChange={setOrder} />}
         </aside>
       </main>
+
+      {(showCart || count > 0 || order) && (
+        <button className="cart-bar" onClick={() => setShowCart(!showCart)}>
+          {showCart ? (
+            "Back to Genie"
+          ) : count > 0 ? (
+            <>
+              <Icon name="cart" />
+              View cart, {count} {count === 1 ? "item" : "items"}
+              <span className="price">{rupees(cart!.total)}</span>
+            </>
+          ) : (
+            <>
+              <Icon name="scooter" />
+              {tracking ? "Track your order" : "See your last order"}
+            </>
+          )}
+        </button>
+      )}
 
       {open === "profile" && (
         <Dialog title="Your profile" onClose={() => setOpen(undefined)}>
