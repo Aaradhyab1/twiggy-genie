@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import db
+from backend import accounts, db
 from backend.main import app
 
 PROFILE = {"diet": "veg", "allergens": ["peanut"], "city": "Pune", "budget": 400}
@@ -43,6 +43,24 @@ def test_failed_logins_look_the_same(browser):
     ]
     assert [answer.status_code for answer in answers] == [401, 401]
     assert answers[0].json() == answers[1].json()
+
+
+def test_guessing_a_password_is_slowed_down(browser, monkeypatch):
+    monkeypatch.setattr(accounts, "MAX_FAILED_LOGINS", 3)
+    sign_up(browser, "guessed@example.com")
+
+    def log_in(email, password):
+        login = {"email": email, "password": password}
+        return browser.post("/api/login", json=login).status_code
+
+    assert [log_in("guessed@example.com", "wrong password") for _ in range(4)] == [401] * 3 + [429]
+    # Even the right password has to wait, but not from another address or for another account.
+    assert log_in("guessed@example.com", "correct horse") == 429
+    browser.headers["X-Forwarded-For"] = "203.0.113.7"
+    assert log_in("guessed@example.com", "correct horse") == 200
+    del browser.headers["X-Forwarded-For"]
+    sign_up(browser, "other@example.com")
+    assert log_in("other@example.com", "correct horse") == 200
 
 
 def test_an_email_can_only_sign_up_once(browser):

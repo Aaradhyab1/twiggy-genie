@@ -103,7 +103,9 @@ def sign_up(details: accounts.SignUp, request: Request, response: Response) -> a
 def log_in(
     credentials: accounts.Credentials, request: Request, response: Response
 ) -> accounts.User:
-    user = accounts.log_in(credentials)
+    # Vercel sets this header itself, so a caller can't fake it there.
+    address = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    user = accounts.log_in(credentials, address or "unknown")
     start_session(request, response, user)
     return user
 

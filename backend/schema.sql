@@ -109,3 +109,12 @@ CREATE TABLE IF NOT EXISTS group_additions (
     dish_id text NOT NULL,
     quantity integer NOT NULL CHECK (quantity > 0)
 );
+
+-- Slows down password guessing. Kept by email and network address, so a stranger's wrong guesses
+-- don't lock the owner out. Kept whether or not the account exists.
+CREATE TABLE IF NOT EXISTS failed_logins (
+    email text NOT NULL,
+    address text NOT NULL,
+    failed_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS failed_logins_email ON failed_logins (email, address);

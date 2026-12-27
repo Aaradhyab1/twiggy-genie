@@ -17,6 +17,8 @@ from backend.rules import Allergen, Diet, parse_allergens, parse_diet
 SESSION_LIFETIME = timedelta(days=30)
 TEST_TOKEN_LIFETIME = timedelta(days=7)
 MAX_KM_FROM_CENTRE = 40
+MAX_FAILED_LOGINS = 20
+FAILED_LOGIN_WINDOW = timedelta(minutes=10)
 
 hasher = PasswordHasher()
 # Checked when the email is unknown, so both kinds of failed login take the same time.
@@ -103,8 +105,17 @@ def sign_up(details: SignUp) -> User:
         raise RequestError("There is already an account with that email. Log in instead.") from error
 
 
-def log_in(credentials: Credentials) -> User:
+def log_in(credentials: Credentials, address: str) -> User:
     with db.pool().connection() as connection:
+        connection.execute(
+            "DELETE FROM failed_logins WHERE failed_at < now() - %s", (FAILED_LOGIN_WINDOW,)
+        )
+        failed = connection.execute(
+            "SELECT count(*) AS times FROM failed_logins WHERE email = %s AND address = %s",
+            (credentials.email, address),
+        ).fetchone()
+        if failed["times"] >= MAX_FAILED_LOGINS:
+            raise RequestError("Too many failed logins. Try again in 10 minutes.", 429)
         row = connection.execute(
             f"SELECT {USER_COLUMNS}, password_hash FROM users WHERE email = %s",
             (credentials.email,),
@@ -114,6 +125,11 @@ def log_in(credentials: Credentials) -> User:
     except VerifyMismatchError:
         row = None
     if row is None:
+        with db.pool().connection() as connection:
+            connection.execute(
+                "INSERT INTO failed_logins (email, address) VALUES (%s, %s)",
+                (credentials.email, address),
+            )
         raise RequestError("The email or password is wrong.", 401)
     return User(**row)
 

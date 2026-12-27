@@ -24,7 +24,7 @@ def database():
     os.environ["DATABASE_URL"] = url
     db.create_tables()
     with db.pool().connection() as connection:
-        connection.execute("TRUNCATE users CASCADE")
+        connection.execute("TRUNCATE users, failed_logins CASCADE")
     yield
     db.pool().close()
 
