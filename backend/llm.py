@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import os
@@ -10,6 +11,7 @@ import httpx2
 logger = logging.getLogger(__name__)
 
 TIMEOUT = httpx2.Timeout(60, connect=10)
+RETRY_AFTER = 1.0  # seconds
 
 
 class ModelError(Exception):
@@ -145,10 +147,13 @@ async def ask(
 
 
 class Model:
-    """Moves to the next provider when one fails, and stays there until the user's next message."""
+    """Moves to the next provider when one fails, and stays there until the user's next message.
+
+    If they all fail, each gets one more try, since most failures are short.
+    """
 
     def __init__(self) -> None:
-        self.providers = providers()
+        self.providers = providers() * 2
 
     async def ask(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
@@ -165,5 +170,7 @@ class Model:
                 # Text that's already on the screen can't be taken back.
                 if started:
                     raise
-                self.providers.pop(0)
+                failed = self.providers.pop(0)
+                if self.providers and self.providers[0] is failed:
+                    await asyncio.sleep(RETRY_AFTER)
         raise ModelError("No model is available.")

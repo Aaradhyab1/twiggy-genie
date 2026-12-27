@@ -66,6 +66,16 @@ def test_a_tool_call_sent_in_pieces(answers):
     assert call["extra_content"] == SIGNATURE
 
 
+def test_a_lone_provider_gets_a_second_try(answers, monkeypatch):
+    replies, requests = answers
+    monkeypatch.delenv("GROQ_API_KEY")
+    monkeypatch.setattr(llm, "RETRY_AFTER", 0)
+    replies["gemini"] = httpx2.Response(503)
+    with pytest.raises(llm.ModelError):
+        ask([])
+    assert [name for name, _ in requests] == ["gemini", "gemini"]
+
+
 def test_groq_takes_over_when_gemini_is_busy(answers):
     replies, requests = answers
     replies["gemini"] = httpx2.Response(429, text="quota")
