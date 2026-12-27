@@ -51,6 +51,9 @@ Finding food:
 - "Spicy" means min_spice 3 or more. "Light" or "mild" means max_spice 2 or less.
 - If nothing matches, say why using left_out and closest_dishes. Offer an alternative and wait for a
   yes before adding it.
+- Never guess a reason, such as the time of day. If the tools don't give one, just say there's none
+  in the user's city right now. Then search again without the dish name, by cuisine, taste or
+  budget, and offer one or two real dishes from the results. Don't push what's already in the cart.
 - A spending limit like "under 300" is for the whole order: pass it as max_price when searching and
   as order_limit when adding. The usual budget is not a limit, so never pass it as one.
 
