@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { type Dish, type Message, rupees, type SearchResults } from "../api";
 import { Icon } from "./Icon";
-import { Plate, toneOf } from "./Plate";
+import { Plate } from "./Plate";
 
 const MOST_CARDS = 3;
 const VEG_LABELS = { veg: "Vegetarian", egg: "Contains egg", nonveg: "Non-vegetarian" };
@@ -72,9 +72,9 @@ export function DishCard({ versions, children }: CardProps) {
   const dish = versions.find(({ id }) => id === chosen) ?? versions[0];
   return (
     <li>
-      <div className={`picture ${toneOf(dish.name)}`}>
+      <div className="picture">
         <Plate dish={dish.name} />
-        <span className="rating">★ {dish.rating}</span>
+        <span className="rating"><span>★</span> {dish.rating}</span>
       </div>
       <div className="about">
         <h4>

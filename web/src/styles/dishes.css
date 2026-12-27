@@ -17,23 +17,7 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-}
-
-/* Softer than the cuisine tiles, so the food stands out. */
-.picture.leaf {
-  background: light-dark(#dbe8da, #2b4a37);
-}
-
-.picture.turmeric {
-  background: light-dark(#f4e6c6, #56451f);
-}
-
-.picture.beet {
-  background: light-dark(#efdce2, #502d3b);
-}
-
-.picture.chilli {
-  background: light-dark(#f3ddd2, #573424);
+  background: light-dark(#e4ede2, #24392d);
 }
 
 .picture .plate {
@@ -46,10 +30,15 @@
   left: 0.5rem;
   padding: 0.05rem 0.45rem;
   border-radius: 0.6rem;
-  background: #ffffff;
-  color: #14633a;
+  background: rgb(10 24 16 / 80%);
+  color: #ffffff;
+  backdrop-filter: blur(6px);
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+.rating span {
+  color: #f3c969;
 }
 
 .about {

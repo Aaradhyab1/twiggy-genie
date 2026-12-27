@@ -92,6 +92,11 @@ select {
   font: inherit;
 }
 
+::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+
 button {
   display: inline-flex;
   align-items: center;
@@ -152,10 +157,15 @@ button[aria-pressed="true"] {
 }
 
 .surprise {
-  border-color: var(--pink);
-  background: var(--pink);
-  color: var(--on-pink);
+  border-color: var(--brass);
+  background: light-dark(#fbf3df, #263a2d);
+  color: var(--heading);
   font-weight: 650;
+}
+
+.surprise:hover:enabled {
+  border-color: var(--brass);
+  background: light-dark(#f6e8c4, #30483a);
 }
 
 .link {
@@ -167,6 +177,22 @@ button[aria-pressed="true"] {
   text-align: left;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+.chat-links .link,
+.heading .link,
+.rules .link {
+  min-height: 2.1rem;
+  padding: 0 0.85rem;
+  border: 1.5px solid var(--line);
+  border-radius: 1.1rem;
+  font-size: 0.92rem;
+  text-decoration: none;
+}
+
+.chat-links .link:hover:enabled,
+.heading .link:hover:enabled {
+  background: var(--leaf-soft);
 }
 
 .round {

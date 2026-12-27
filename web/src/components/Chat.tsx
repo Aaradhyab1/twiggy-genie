@@ -227,14 +227,18 @@ export function Chat({ user, cart, onCart, onEvent, onEditProfile }: Props) {
                 </button>
               ))}
             </div>
-            <p className="rules">
-              Genie sticks to: {DIETS[user.diet].toLowerCase()}
-              {avoids.length > 0 && <>, no {avoids.join(", no ")}</>}
-              {user.budget && <>, usually up to {rupees(user.budget)}</>}, in {user.city}.{" "}
+            <div className="rules">
+              Genie sticks to
+              <span>{DIETS[user.diet]}</span>
+              {avoids.map((avoid) => (
+                <span key={avoid}>No {avoid}</span>
+              ))}
+              {user.budget && <span>Usually up to {rupees(user.budget)}</span>}
+              <span>{user.city}</span>
               <button className="link" onClick={onEditProfile}>
                 Change
               </button>
-            </p>
+            </div>
           </div>
           <div className="scene" aria-hidden="true">
             <Plate dish="Veg Dum Biryani" />

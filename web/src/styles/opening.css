@@ -58,15 +58,33 @@
 }
 
 .hero .link {
+  border-color: rgb(255 255 255 / 45%);
   color: #ffffff;
+}
+
+.hero .link:hover:enabled {
+  border-color: #ffffff;
+  background: rgb(255 255 255 / 14%);
 }
 
 .hero :focus-visible {
   outline-color: #ffffff;
 }
 
-.hero .rules {
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
   color: #dcefdc;
+}
+
+.rules span {
+  padding: 0.2rem 0.7rem;
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 22%);
+  color: #ffffff;
+  font-size: 0.92rem;
 }
 
 .ideas {
@@ -98,6 +116,13 @@
   height: 16.5rem;
 }
 
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: -1rem 0;
+  background: radial-gradient(closest-side, rgb(243 201 105 / 34%), transparent);
+}
+
 .scene .genie {
   position: absolute;
   bottom: 0;
@@ -124,7 +149,7 @@
 
 .scene .plate:nth-of-type(3) {
   right: 0.4rem;
-  bottom: 0.6rem;
+  bottom: 1.3rem;
   width: 4.8rem;
 }
 
@@ -174,7 +199,7 @@
 
 .cuisine .plate {
   position: absolute;
-  right: -0.9rem;
+  right: -1.1rem;
   bottom: -1.1rem;
   width: 5.9rem;
   transition: transform 0.25s;
@@ -186,8 +211,8 @@
 }
 
 .cuisine[aria-pressed="true"] {
-  outline: 4px solid var(--leaf);
-  outline-offset: 3px;
+  outline: 3px solid var(--leaf);
+  outline-offset: 2px;
 }
 
 .cuisine.turmeric[aria-pressed="true"] {
@@ -236,6 +261,14 @@
   background: none;
   font-weight: 550;
   white-space: nowrap;
+}
+
+.segments button:hover:enabled {
+  border-color: transparent;
+}
+
+.segments button:hover:not([aria-pressed="true"]) {
+  background: var(--leaf-soft);
 }
 
 .segments button[aria-pressed="true"] {
