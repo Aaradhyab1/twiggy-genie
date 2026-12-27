@@ -164,6 +164,12 @@ def surprise_dish(user: CurrentUser) -> suggestions.SuggestedDish | None:
     return suggestions.surprise(user)
 
 
+@router.get("/cuisines")
+def list_cuisines(user: CurrentUser) -> list[catalog.Cuisine]:
+    """The cuisines worth showing this user on the opening screen."""
+    return suggestions.cuisines(user)
+
+
 @router.get("/dishes")
 def pick_dishes(
     user: CurrentUser,

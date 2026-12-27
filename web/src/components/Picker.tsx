@@ -1,29 +1,31 @@
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { api, type Cart, messageOf, type Picks, type SuggestedDish } from "../api";
 import { Icon } from "./Icon";
 import { Plate } from "./Plate";
 import { DishList, Suggestions } from "./Suggestions";
 
-// Each cuisine, with the dish that's drawn for it and the colour behind it.
+// Each cuisine, with the dish that's drawn for it.
 const CUISINES = {
-  "South Indian": ["Masala Dosa", "leaf"],
-  "North Indian": ["Paneer Butter Masala", "turmeric"],
-  Biryani: ["Veg Dum Biryani", "beet"],
-  "Street Food": ["Pani Puri", "chilli"],
-  Chinese: ["Veg Hakka Noodles", "chilli"],
-  Seafood: ["Fish Fry", "beet"],
-  Healthy: ["Quinoa Salad", "turmeric"],
-  Desserts: ["Gulab Jamun", "leaf"],
+  "South Indian": "Masala Dosa",
+  "North Indian": "Paneer Butter Masala",
+  Biryani: "Veg Dum Biryani",
+  "Street Food": "Pani Puri",
+  Chinese: "Veg Hakka Noodles",
+  Seafood: "Fish Fry",
+  Healthy: "Quinoa Salad",
+  Desserts: "Gulab Jamun",
 };
+
+const TONES = ["leaf", "turmeric", "chilli", "beet"];
 
 // Each option holds the search filters it stands for.
 const GROUPS: { title: string; options: Record<string, Record<string, string>> }[] = [
   {
-    title: "Price of a dish",
+    title: "Price up to",
     options: {
-      "Up to ₹150": { max_price: "150" },
-      "Up to ₹300": { max_price: "300" },
-      "Up to ₹500": { max_price: "500" },
+      "₹150": { max_price: "150" },
+      "₹300": { max_price: "300" },
+      "₹500": { max_price: "500" },
     },
   },
   {
@@ -40,8 +42,18 @@ const GROUPS: { title: string; options: Record<string, Record<string, string>> }
   },
 ];
 
+/** Rows as even as the number of tiles allows. */
+function columnsFor(tiles: number) {
+  return {
+    "--columns": tiles < 6 ? tiles : tiles === 6 ? 3 : 4,
+    "--phone-columns": tiles === 4 || tiles > 6 ? 4 : 3,
+  } as CSSProperties;
+}
+
 export function Picker(cartProps: { cart: Cart | undefined; onCart: (cart: Cart) => void }) {
   const [cuisine, setCuisine] = useState<string>();
+  // The cuisines with something this user can have.
+  const [available, setAvailable] = useState<string[]>();
   // The option chosen in each group, by title.
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [picks, setPicks] = useState<Picks>();
@@ -49,6 +61,10 @@ export function Picker(cartProps: { cart: Cart | undefined; onCart: (cart: Cart)
   const [error, setError] = useState("");
   const results = useRef<HTMLDivElement>(null);
   const anyChosen = !!cuisine || Object.keys(chosen).length > 0;
+
+  useEffect(() => {
+    api.cuisines().then(setAvailable, () => setAvailable(Object.keys(CUISINES)));
+  }, []);
 
   useEffect(() => {
     setError("");
@@ -94,20 +110,26 @@ export function Picker(cartProps: { cart: Cart | undefined; onCart: (cart: Cart)
     }
   }
 
+  const cuisines = Object.entries(CUISINES).filter(([name]) => available?.includes(name));
   return (
     <div className="browse">
       <div className="heading">
-        <h3>Or tap what you crave</h3>
+        <h3>Or pick a craving</h3>
+        {anyChosen && (
+          <button className="link" onClick={clear}>
+            Clear
+          </button>
+        )}
         <button className="surprise" onClick={surpriseMe}>
           <Icon name="dice" />
           {surprise ? "Something else" : "Surprise me"}
         </button>
       </div>
-      <div className="cuisines">
-        {Object.entries(CUISINES).map(([name, [dish, tone]]) => (
+      <div className="cuisines" style={columnsFor(cuisines.length)}>
+        {cuisines.map(([name, dish], index) => (
           <button
             key={name}
-            className={`cuisine ${tone}`}
+            className={`cuisine ${TONES[(index + 2 * Math.floor(index / 4)) % 4]}`}
             aria-pressed={cuisine === name}
             onClick={() => setCuisine(cuisine === name ? undefined : name)}
           >
@@ -134,11 +156,6 @@ export function Picker(cartProps: { cart: Cart | undefined; onCart: (cart: Cart)
             </div>
           </div>
         ))}
-        {anyChosen && (
-          <button className="link" onClick={clear}>
-            Clear choices
-          </button>
-        )}
       </section>
 
       {error && (

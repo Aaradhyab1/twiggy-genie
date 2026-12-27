@@ -145,6 +145,7 @@ export const api = {
   createToken: () => request<{ token: string }>("POST", "/tokens"),
 
   cart: () => request<Cart>("GET", "/cart"),
+  cuisines: () => request<string[]>("GET", "/cuisines"),
   suggestions: () => request<Suggestions>("GET", "/suggestions"),
   pickDishes: (choices: Record<string, string>) =>
     request<Picks>("GET", `/dishes?${new URLSearchParams(choices)}`),

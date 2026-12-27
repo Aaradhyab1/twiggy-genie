@@ -114,6 +114,11 @@ def _find(name: str, user: User) -> SuggestedDish | None:
     return None
 
 
+def cuisines(user: User) -> list[Cuisine]:
+    """The ones with something open in the user's city that they can eat."""
+    return [cuisine for cuisine in Cuisine if pick(user, cuisine).exact]
+
+
 def pick(
     user: User,
     cuisine: Cuisine | None = None,

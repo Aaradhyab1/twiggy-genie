@@ -6,7 +6,7 @@ import {
   type SuggestedDish,
   type Suggestions as Found,
 } from "../api";
-import { DishCard } from "./DishCards";
+import { DishCard, groupVersions } from "./DishCards";
 import { Icon } from "./Icon";
 
 type CartProps = { cart: Cart | undefined; onCart: (cart: Cart) => void };
@@ -14,10 +14,10 @@ type CartProps = { cart: Cart | undefined; onCart: (cart: Cart) => void };
 export function DishList({ dishes, cart, onCart }: CartProps & { dishes: SuggestedDish[] }) {
   const [error, setError] = useState("");
 
-  async function add(dish: SuggestedDish, replaceCart: boolean) {
+  async function add(dishId: string, replaceCart: boolean) {
     try {
       setError("");
-      onCart(await api.addToCart(dish.id, replaceCart));
+      onCart(await api.addToCart(dishId, replaceCart));
     } catch (problem) {
       setError(messageOf(problem));
     }
@@ -26,23 +26,28 @@ export function DishList({ dishes, cart, onCart }: CartProps & { dishes: Suggest
   return (
     <>
       <ul className="dishes grid">
-        {dishes.map((dish) => {
-          // An order comes from one restaurant.
-          const replaces = !!cart?.restaurant && cart.restaurant.id !== dish.restaurant_id;
-          const inCart = cart?.items.find((item) => item.dish_id === dish.id)?.quantity;
-          return (
-            <DishCard key={dish.id} dish={{ ...dish, restaurant: dish.restaurant_name }}>
-              <button className={inCart ? "add added" : "add"} onClick={() => add(dish, replaces)}>
-                {!replaces && <Icon name="plus" />}
-                {replaces
-                  ? "Empty the cart and add this"
-                  : inCart
-                    ? `Add another (${inCart} in cart)`
-                    : "Add to cart"}
-              </button>
+        {groupVersions(dishes.map((dish) => ({ ...dish, restaurant: dish.restaurant_name }))).map(
+          (versions) => (
+            <DishCard key={versions[0].id} versions={versions}>
+              {({ id }) => {
+                // An order comes from one restaurant.
+                const replaces =
+                  !!cart?.restaurant && cart.restaurant.id !== versions[0].restaurant_id;
+                const inCart = cart?.items.find((item) => item.dish_id === id)?.quantity;
+                return (
+                  <button className={inCart ? "add added" : "add"} onClick={() => add(id, replaces)}>
+                    {!replaces && <Icon name="plus" />}
+                    {replaces
+                      ? "Empty the cart and add this"
+                      : inCart
+                        ? `Add another (${inCart} in cart)`
+                        : "Add to cart"}
+                  </button>
+                );
+              }}
             </DishCard>
-          );
-        })}
+          ),
+        )}
       </ul>
       {error && (
         <p className="error" role="alert">

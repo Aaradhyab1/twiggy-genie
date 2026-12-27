@@ -52,7 +52,10 @@ function Home({ user, onUser }: { user: User; onUser: (user: User | null) => voi
   const [showCart, setShowCart] = useState(false);
 
   const refreshCart = useCallback(() => {
-    api.cart().then(setCart, (problem) => {
+    // Keeps an unchanged cart as it is, because a new one closes an open preview.
+    const show = (latest: Cart) =>
+      setCart((shown) => (JSON.stringify(shown) === JSON.stringify(latest) ? shown : latest));
+    api.cart().then(show, (problem) => {
       if (problem instanceof ApiError && problem.status === 401) onUser(null);
     });
   }, [onUser]);

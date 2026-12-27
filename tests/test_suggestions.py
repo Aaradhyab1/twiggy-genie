@@ -131,6 +131,18 @@ def test_a_surprise_still_follows_the_rules(client, new_assistant):
     assert client.get("/api/dishes/surprise", headers=headers).json() is None
 
 
+def test_only_cuisines_with_something_to_eat_are_listed(client, new_assistant):
+    listed = {}
+    for diet in ("nonveg", "jain"):
+        headers = {"Authorization": f"Bearer {new_assistant(diet=diet).token}"}
+        listed[diet] = client.get("/api/cuisines", headers=headers).json()
+        for cuisine in Cuisine:
+            found = client.get(f"/api/dishes?cuisine={cuisine}", headers=headers).json()
+            assert (cuisine in listed[diet]) == found["exact"]
+    assert "South Indian" in listed["nonveg"] and "Biryani" not in listed["nonveg"]
+    assert set(listed["jain"]) <= set(listed["nonveg"])
+
+
 def test_picking_needs_a_login_and_valid_choices(client, new_assistant):
     client.cookies.clear()
     assert client.get("/api/dishes").status_code == 401
